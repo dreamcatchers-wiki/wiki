@@ -1,0 +1,17 @@
+{
+  "name": "드림캐쳐스 운영위키",
+  "short_name": "운영위키",
+  "description": "드림캐쳐스 내부 직원용 운영위키",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d5c3a",
+  "theme_color": "#0d5c3a",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
