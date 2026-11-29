@@ -290,6 +290,20 @@ button.fdl{border:none;cursor:pointer;font-family:inherit}
   .morei{font-family:inherit;font-size:14px;padding:14px 10px;border-radius:12px;border:.5px solid rgba(0,0,0,.15);background:#fff;text-align:left}
 }
 .morem .md{max-width:420px}
+/* v5 제보 목록 */
+.repbar{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.repbar select,.repbar input{font-family:inherit;font-size:13px;padding:7px 9px;border-radius:8px;border:.5px solid rgba(0,0,0,.2);background:#fff}
+.repbar input{flex:1;min-width:140px}
+.repday{font-size:12px;font-weight:700;color:#0d5c3a;margin:12px 0 4px;padding-bottom:3px;border-bottom:1px solid #e6e2d8}
+.repc .rephd{cursor:pointer}
+.repc .repbody{display:none}
+.repc.op .repbody{display:block}
+.repc.op .repsum{display:none}
+.repc .repsum{margin-top:3px;font-size:13px}
+.repcv{color:#999;font-size:12px;transition:transform .15s}
+.repc.op .repcv{transform:rotate(180deg)}
+.repth .repr+.repr{border-top:1px dashed #d9e7df;margin-top:6px;padding-top:6px}
+.repdel{font-size:11px;padding:1px 6px;margin-left:4px}
 
 </style>
 </head>
@@ -447,7 +461,12 @@ button.fdl{border:none;cursor:pointer;font-family:inherit}
 <div class="fd"><textarea id="repText" placeholder="예) 잠실역점 주차 등록 방법이 바뀌었어요 / 챗봇이 환불 기준을 잘못 안내해요" rows="4"></textarea></div>
 <button class="tbm" id="repSend">제보 보내기</button></div>
 <div class="card2"><div class="asect">📋 내 제보 내역</div><div id="myReports"></div></div>
-<div class="card2" id="repAdminSec" style="display:none"><div class="asect">🗂️ 전체 제보 처리 (본사) <select id="repFilter" style="margin-left:auto"><option value="">전체</option><option value="대기">답변 대기</option><option value="완료">답변 완료</option></select></div><div id="allReports"></div></div>
+<div class="card2" id="repAdminSec" style="display:none"><div class="asect">🗂️ 전체 제보 처리 (본사) </div><div class="repbar">
+<select id="repPeriod"><option value="7">최근 7일</option><option selected="" value="30">최근 30일</option><option value="90">최근 90일</option><option value="365">최근 1년</option><option value="">전체 기간</option></select>
+<select id="repKindF"><option value="">모든 종류</option><option>챗봇 오답</option><option>질문·건의</option></select>
+<span id="repFilterWrap"><select id="repFilter" style="margin-left:auto"><option value="">전체</option><option value="대기">답변 대기</option><option value="완료">답변 완료</option></select></span>
+<input id="repQ" placeholder="내용·이름·답변 검색" type="search"/>
+</div><div id="allReports"></div></div>
 </div></div>
 <div id="LEAVEP" style="display:none"><div class="ct">
 <div id="leaveMineSec">
@@ -3691,6 +3710,120 @@ window.addEventListener("resize",tabsLayout);
   });
   on("fullBkBtn","click",doFullBackup);
   var r0=document.querySelector("#lvPeriods .lvp");if(r0)bindLvRow(r0);
+})();
+
+/* ══════════════════════════════════════════════════════════
+   v5: 제보 답변 누적(스레드) · 제보 목록 정리(기간·종류·검색·일자별 묶음·접기)
+   ══════════════════════════════════════════════════════════ */
+var REP_KIND="",REP_PERIOD="30",REP_Q="",REP_LIMIT=30,REP_OPEN={},REP_REPLIES={};
+
+function repThread(r,admin){
+  var list=REP_REPLIES[r.id]||[];
+  if(!list.length&&r.reply)list=[{id:null,login_id:r.handled_login,name:r.handled_name,at:r.handled_at,body:r.reply}];
+  if(!list.length)return "";
+  return "<div class='repth'>"+list.map(function(x,i){
+    var mine=admin&&x.id&&(SESS.role==="admin"||x.login_id===SESS.id);
+    return "<div class='repr'><b>"+(i===0?"본사 답변":"추가 답변")+"</b> · "+esc(x.login_id?whoLabel(x.login_id,x.name):(x.name||""))+(x.at?" · "+esc(fmtDT(x.at)):"")
+      +(mine?" <button class='eb repdel' data-rid='"+x.id+"' title='이 답변 삭제'>✕</button>":"")
+      +"<div style='white-space:pre-line;margin-top:3px'>"+esc(x.body)+"</div></div>";
+  }).join("")+"</div>";
+}
+function repCard(r,admin){
+  var done=r.status==="완료",n=(REP_REPLIES[r.id]||[]).length||(r.reply?1:0);
+  var open=REP_OPEN[r.id]!==undefined?REP_OPEN[r.id]:(!done||(!admin&&!r.reporter_seen));
+  var first=String(r.content||"").split("\n")[0];
+  var h="<div class='rep repc"+(open?" op":"")+"' data-rid='"+r.id+"'><div class='chgh rephd'><span class='pill "+(done?"p-done":"p-new")+"'>"+(done?"답변 완료":"답변 대기")+"</span><b>"+esc(r.kind)+"</b>"
+    +(admin?"<span class='mut'>"+esc(whoLabel(r.login_id,r.name))+"</span>":"")
+    +(n>1?"<span class='pill' style='background:#eef3ff;color:#3756a8'>답변 "+n+"</span>":"")
+    +"<span class='mut' style='margin-left:auto'>"+esc(fmtDT(r.created_at))+"</span><span class='repcv'>▾</span></div>"
+    +"<div class='repsum mut'>"+esc(first.length>70?first.slice(0,70)+"…":first)+"</div><div class='repbody'>";
+  if(admin)h+="<div class='mut' style='margin-top:2px'>담당: "+esc(assignText(r.kind))+"</div>";
+  if(r.question)h+="<div class='repq'><b>Q.</b> "+esc(r.question)+(r.answer?"<div style='white-space:pre-line;margin-top:3px;color:#777'><b>A.</b> "+esc(r.answer)+"</div>":"")+"</div>";
+  h+="<div class='rept'>"+esc(r.content)+"</div>"+repThread(r,admin);
+  if(admin){
+    h+="<div class='repa'><textarea class='reprp' data-id='"+r.id+"' placeholder='"+(done?"추가 답변·첨언을 적으면 기존 답변 아래에 이어서 남고, 제보한 사람에게 전달됩니다.":"답변을 적고 저장하면 처리 완료되고, 제보한 사람에게 전달됩니다.")+"'></textarea>"
+      +"<button class='tbm repsave' data-id='"+r.id+"'>"+(done?"추가 답변 달기":"답변 저장")+"</button>"
+      +(r.question?"<button class='tbo repfaq' data-id='"+r.id+"'>FAQ 추가</button>":"")+"</div>";
+  }
+  return h+"</div></div>";
+}
+async function loadReplies(ids){
+  REP_REPLIES={};if(!ids.length)return;
+  var r=await SB.from("report_replies").select("*").in("report_id",ids).order("at",{ascending:true});
+  if(r.error)return;
+  r.data.forEach(function(x){(REP_REPLIES[x.report_id]=REP_REPLIES[x.report_id]||[]).push(x);});
+}
+function repGroupHtml(rows,admin){
+  var h="",last="";
+  rows.forEach(function(x){
+    var d=new Date(x.created_at),k=d.getFullYear()+"."+(d.getMonth()+1)+"."+d.getDate();
+    if(k!==last){var wd="일월화수목금토"[d.getDay()];h+="<div class='repday'>"+k+" ("+wd+")</div>";last=k;}
+    h+=repCard(x,admin);
+  });
+  return h;
+}
+function bindRepCards(box,rows,admin){
+  box.querySelectorAll(".rephd").forEach(function(hd){hd.addEventListener("click",function(e){if(e.target.closest("button"))return;
+    var c=this.closest(".repc"),id=c.getAttribute("data-rid");c.classList.toggle("op");REP_OPEN[id]=c.classList.contains("op");});});
+  box.querySelectorAll(".repdel").forEach(function(b){b.addEventListener("click",async function(e){e.stopPropagation();
+    if(!(await uiConfirm("이 답변을 삭제할까요?")))return;
+    try{await rpc("delete_report_reply",{p_reply:+this.getAttribute("data-rid")});}catch(x){uiAlert(errMsg(x));return;}
+    toast("답변을 삭제했어요.");rRep();});});
+  if(!admin)return;
+  box.querySelectorAll(".repsave").forEach(function(b){b.addEventListener("click",async function(){
+    var id=+this.getAttribute("data-id"),rp=box.querySelector(".reprp[data-id='"+id+"']").value.trim();
+    if(!rp){uiAlert("답변을 입력해 주세요.");return;}
+    this.disabled=true;
+    try{await rpc("add_report_reply",{p_id:id,p_body:rp});}catch(e){this.disabled=false;uiAlert(errMsg(e));return;}
+    notify("report_done",id);REP_OPEN[id]=true;
+    toast("답변을 남겼어요. 제보한 사람에게 전달됩니다.");rRep();updateBadges();});});
+  box.querySelectorAll(".repfaq").forEach(function(b){b.addEventListener("click",function(){
+    var x=rows.find(function(y){return String(y.id)===b.getAttribute("data-id");});startFaqFromQuestion(x.question,x.content);});});
+}
+async function rRep(){
+  var mine=el("myReports");if(!mine||!SESS)return;
+  renderRepCtx();
+  await freshPeople();
+  if(ASSIGN===null)await loadAssign();
+  var r=await SB.from("reports").select("*").eq("user_id",SESS.uid).order("created_at",{ascending:false}).limit(50);
+  var sec=el("repAdminSec"),a=null,rows=[];
+  if(isHQ()){
+    var q=SB.from("reports").select("*").order("created_at",{ascending:false}).limit(REP_LIMIT+1);
+    if(REP_FILTER==="대기")q=q.neq("status","완료");else if(REP_FILTER==="완료")q=q.eq("status","완료");
+    if(REP_KIND)q=q.eq("kind",REP_KIND);
+    if(REP_PERIOD)q=q.gte("created_at",new Date(Date.now()-(+REP_PERIOD)*86400000).toISOString());
+    a=await q;
+    if(!a.error)rows=a.data;
+  }
+  var ids=(r.data||[]).map(function(x){return x.id;}).concat(rows.map(function(x){return x.id;}));
+  await loadReplies(ids.filter(function(v,i){return ids.indexOf(v)===i;}));
+  if(REP_Q&&isHQ()){var ql2=REP_Q.toLowerCase();rows=a.data.filter(function(x){return [x.content,x.question,x.answer,x.name,x.login_id].concat((REP_REPLIES[x.id]||[]).map(function(y){return y.body;})).join(" ").toLowerCase().indexOf(ql2)!==-1;});}
+  if(r.error){mine.innerHTML="<div class='mut'>불러오지 못했습니다.</div>";}
+  else{
+    mine.innerHTML=r.data.length?repGroupHtml(r.data,false):"<div class='mut'>아직 제보한 내역이 없어요.</div>";
+    bindRepCards(mine,r.data,false);
+    if(r.data.some(function(x){return !x.reporter_seen;})){try{await rpc("mark_reports_seen");}catch(e){}updateBadges();}
+  }
+  if(!isHQ()){if(sec)sec.style.display="none";return;}
+  sec.style.display="";
+  var box=el("allReports");
+  if(a.error){box.innerHTML="<div class='mut'>불러오지 못했습니다.</div>";return;}
+  var more=a.data.length>REP_LIMIT;if(more&&!REP_Q)rows=rows.slice(0,REP_LIMIT);
+  var wait=rows.filter(function(x){return x.status!=="완료";}).length;
+  box.innerHTML="<div class='mut' style='margin-bottom:6px'>"+rows.length+"건"+(wait?" · <b style='color:#b33'>답변 대기 "+wait+"건</b>":"")+(REP_PERIOD?" · 최근 "+REP_PERIOD+"일":"")+" · 제목줄을 누르면 펼쳐져요</div>"
+    +(rows.length?repGroupHtml(rows,true):"<div class='mut'>조건에 맞는 제보가 없어요.</div>")
+    +(more?"<button class='tbo' id='repMore' style='width:100%;margin-top:8px'>더 보기</button>":"");
+  bindRepCards(box,rows,true);
+  var mb=el("repMore");if(mb)mb.addEventListener("click",function(){REP_LIMIT+=30;rRep();});
+  updateBadges();
+}
+
+(function(){
+  function on(id,ev,fn){var e=el(id);if(e)e.addEventListener(ev,fn);}
+  on("repKindF","change",function(){REP_KIND=this.value;REP_LIMIT=30;rRep();});
+  on("repPeriod","change",function(){REP_PERIOD=this.value;REP_LIMIT=30;rRep();});
+  var t=null;on("repQ","input",function(){var v=this.value.trim();clearTimeout(t);t=setTimeout(function(){REP_Q=v;rRep();},350);});
+  on("repFilter","change",function(){REP_LIMIT=30;});
 })();
 
 /* ── INIT ────────────────────────────────────────────────── */
