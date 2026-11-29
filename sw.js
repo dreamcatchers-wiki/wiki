@@ -1,7 +1,7 @@
 // 드림캐쳐스 운영위키 · 앱(PWA) 서비스 워커
 // 항상 최신 화면을 먼저 받아오고, 인터넷이 끊겼을 때만 저장해 둔 화면 틀을 보여줍니다.
 // 위키 내용(데이터)은 저장하지 않습니다.
-var CACHE = "dcwiki-shell-v1";
+var CACHE = "dcwiki-shell-v4";
 var SHELL = ["./", "index.html", "config.js", "supabase.js", "manifest.json", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", function (e) {
