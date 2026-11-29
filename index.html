@@ -477,7 +477,7 @@ button.fdl{border:none;cursor:pointer;font-family:inherit}
 <p style="font-size:13px;color:#5a5853;margin-bottom:12px;line-height:1.7">수정한 내용은 저장 즉시 서버에 반영되어 모든 직원 화면에 바로 보입니다. 별도 업로드는 필요 없습니다.<br/>백업 파일은 만일을 대비한 보관용입니다. 계정 비밀번호는 백업에 포함되지 않습니다.</p>
 <button class="tbm" id="bkbtn">📥 위키 내용 백업 (가져오기용)</button> <button class="tbm" id="fullBkBtn" style="background:#1a7a4e">🗄️ 전체 백업 (연차·공지·문의·계정 포함)</button>
 <button class="tbm" id="rsbtn" style="background:#5a5853">📤 백업 파일 가져오기</button>
-<input accept=".json,application/json" id="rsfile" style="display:none" type="file"/><div style="margin-top:14px"><div class="asect" style="font-size:13px">🕘 자동 백업 <span class="mut">매일 오전 9시 · 최근 30일치 보관</span></div><div id="autoBackups"></div></div>
+<input accept=".json,application/json" id="rsfile" style="display:none" type="file"/><div style="margin-top:14px"><div class="asect" style="font-size:13px">🕘 자동 백업 <span class="mut">매일 밤 10시 · 최근 30일치 보관</span></div><div id="autoBackups"></div></div>
 </div>
 
 <div style="display:none">
@@ -3639,7 +3639,7 @@ async function rAutoBackups(){
   if(r.error){box.innerHTML="<div class='mut'>불러오지 못했습니다.</div>";return;}
   var files=(r.data||[]).filter(function(f){return /\.json$/.test(f.name);});
   box.innerHTML=files.length?files.map(function(f){return "<div class='lvrow'><span>🗄️ 전체 백업 "+esc(f.name.replace(/^wiki_full_backup_|\.json$/g,""))+"</span><span class='mut'>"+(f.metadata&&f.metadata.size?fmtMB(f.metadata.size):"")+"</span><button class='eb abdl' data-n='"+esc(f.name)+"'>받기</button></div>";}).join("")
-    :"<div class='mut'>아직 자동 백업이 없어요. 매일 오전 9시에 만들어지고 최근 30일치가 보관됩니다.</div>";
+    :"<div class='mut'>아직 자동 백업이 없어요. 매일 밤 10시에 그날 입력분까지 만들어지고 최근 30일치가 보관됩니다.</div>";
   box.querySelectorAll(".abdl").forEach(function(b){b.addEventListener("click",function(){var n=this.getAttribute("data-n");downloadStored("backup/"+n,"드림캐쳐스_운영위키_"+n.replace("wiki_full_backup","전체백업"));});});
 }
 
