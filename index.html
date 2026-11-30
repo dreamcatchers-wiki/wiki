@@ -325,6 +325,12 @@ button.fdl{border:none;cursor:pointer;font-family:inherit}
 .ntcb{white-space:pre-line;font-size:14px;margin-top:3px;line-height:1.55}
 .ntcf{display:flex;gap:8px;margin-top:10px;align-items:flex-end}
 .ntcf textarea{flex:1;min-height:44px;font-family:inherit;font-size:14px;padding:9px 11px;border-radius:9px;border:.5px solid rgba(0,0,0,.2);resize:vertical}
+
+.ntrs{margin-top:10px;font-size:14px}
+.ntrh{font-weight:700;margin:10px 0 6px}
+.ntrh.no{color:#c0392b}.ntrh.yes{color:#1e7a46}
+.ntch{display:flex;flex-wrap:wrap;gap:6px}
+.ntch span{padding:4px 10px;border-radius:14px;background:rgba(127,127,127,.15)}
 /* v7 근태 */
 .attmh{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:10px;font-size:16px}
 .attsum{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
@@ -3943,7 +3949,9 @@ async function rNoticeView(id){
   var rb=el("ntRead");if(rb)rb.addEventListener("click",async function(){
     var s;try{s=await rpc("notice_status",{p_id:id});}catch(e){uiAlert(errMsg(e));return;}
     var yes=s.filter(function(p){return p.read_at;}),no=s.filter(function(p){return !p.read_at;});
-    el("ntReadBox").innerHTML="<div class='mut' style='margin-top:8px'><b>읽음 "+yes.length+"명</b>: "+esc(yes.map(function(p){return personText(p);}).join(", ")||"-")+"</div><div class='mut' style='margin-top:4px;color:#b33'><b>안 읽음 "+no.length+"명</b>: "+esc(no.map(function(p){return personText(p);}).join(", ")||"-")+"</div>";
+    function chips(a,empty){return a.length?"<div class='ntch'>"+a.map(function(p){return "<span>"+esc(p.name||p.login_id)+"</span>";}).join("")+"</div>":"<div class='mut'>"+empty+"</div>";}
+    el("ntReadBox").innerHTML="<div class='ntrs'><div class='ntrh no'>안 읽음 "+no.length+"명</div>"+chips(no,"모두 읽었어요")
+      +"<div class='ntrh yes'>읽음 "+yes.length+"명</div>"+chips(yes,"-")+"</div>";
   });
   var db=el("ntDel");if(db)db.addEventListener("click",async function(){
     if(!(await uiConfirm("이 공지를 삭제할까요? 댓글도 함께 지워집니다.")))return;
