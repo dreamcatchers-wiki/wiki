@@ -411,7 +411,7 @@ button.fdl{border:none;cursor:pointer;font-family:inherit}
 <div class="blist" id="blist"></div><div class="bc" id="bc"></div></div>
 <div id="VP" style="display: none;">
 <div class="catbar" id="vcatbar" style="margin-top:12px"></div>
-<div style="margin:10px 0 2px"><input autocomplete="off" id="vq" placeholder="🔍 영상 제목·설명·폴더 이름으로 검색" style="width:100%;max-width:440px;padding:9px 12px;border:.5px solid rgba(0,0,0,.18);border-radius:10px;font-size:13.5px;font-family:inherit;background:#fff" type="search"/></div>
+<div style="max-width:800px;margin:10px auto 0;padding:0 16px;box-sizing:border-box;display:flex;justify-content:flex-end"><input autocomplete="off" id="vq" placeholder="🔍 영상 제목·설명·폴더 이름으로 검색" style="width:100%;max-width:360px;padding:9px 12px;border:.5px solid rgba(0,0,0,.18);border-radius:10px;font-size:13.5px;font-family:inherit;background:#fff" type="search"/></div>
 <div class="stbar" id="vst"></div>
 <div class="vc" id="vc"></div>
 </div>
@@ -591,7 +591,7 @@ button.fdl{border:none;cursor:pointer;font-family:inherit}
 <div class="fd" id="vnc" style="display:none"><label>새 카테고리명</label><input id="vncv" placeholder="예: 계약교육" type="text"/></div>
 <div class="fd"><label>영상 제목</label><input id="vmtit" placeholder="영상 제목" type="text"/></div>
 <div class="fd"><label>유튜브 URL</label><input id="vmurl" placeholder="https://youtu.be/..." type="text"/><div style="font-size:11px;color:#999;margin-top:4px">유튜브 → 공유 → 링크 복사</div></div>
-<div class="fd"><label>설명 (선택)</label><textarea id="vmdesc" placeholder="영상 간단 설명" style="min-height:70px"></textarea></div>
+<div class="fd"><label>설명 (선택)</label><textarea id="vmdesc" placeholder="영상 내용 요약, 볼 때 참고할 점, 관련 매뉴얼 등" style="min-height:90px"></textarea></div><div class="fd"><label>공개 범위</label><div id="vmaud" style="display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13.5px"><label style="display:flex;gap:5px;align-items:center;font-weight:400"><input type="checkbox" value="all" checked style="accent-color:#0d5c3a">회사 전체</label><label style="display:flex;gap:5px;align-items:center;font-weight:400"><input type="checkbox" value="hq" style="accent-color:#0d5c3a">본사 전체</label><label style="display:flex;gap:5px;align-items:center;font-weight:400"><input type="checkbox" value="lead" style="accent-color:#0d5c3a">본사 팀장</label><label style="display:flex;gap:5px;align-items:center;font-weight:400"><input type="checkbox" value="mgr" style="accent-color:#0d5c3a">직영점 매니저</label></div><div class="mut" style="font-size:11.5px;margin-top:4px">회사 전체 = 모두. 본사 전체·본사 팀장만 고르면 직영점 매니저에게는 목록에서도 안 보여요.</div></div>
 <div class="mbtns"><button class="bcancel" id="vmcancel">취소</button><button class="bsave" id="vmsave">저장</button></div>
 </div></div>
 <div class="ov" id="aum"><div class="md">
@@ -4935,7 +4935,7 @@ function rVL(){
       h+="<div class='vcard'><div class='vth' data-i='"+gi+"'>";
       h+=th?"<img src='"+esc(th)+"' loading='lazy'>":"<div style='position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#555;font-size:12px'>썸네일 없음</div>";
       h+="<div class='pico'>▶</div></div>";
-      h+="<div class='vinfo vopen' data-i='"+gi+"' style='cursor:pointer'><span class='vbg'>"+esc(v.cat)+"</span><div class='vtl'>"+esc(v.title)+"</div>"+(v.desc?"<div class='vds' style='display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden'>"+esc(v.desc)+"</div>":"")+"</div>";
+      h+="<div class='vinfo vopen' data-i='"+gi+"' style='cursor:pointer'><span class='vbg'>"+esc(v.cat)+"</span>"+(HQ&&vodAudLabel(v)?"<span class='vbg' style='background:#fdf1e3;color:#9a5b13;margin-left:4px'>"+esc(vodAudLabel(v))+"</span>":"")+"<div class='vtl'>"+esc(v.title)+"</div>"+(v.desc?"<div class='vds' style='display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden'>"+esc(v.desc)+"</div>":"")+"</div>";
       if(EM)h+="<div class='ver2'><button class='eb vedt' data-i='"+gi+"'>✏️ 수정</button><button class='eb dl vdel' data-i='"+gi+"'>🗑️ 삭제</button></div>";
       h+="</div>";
     });
@@ -5055,6 +5055,87 @@ showNextNotice=function(){
   if(NOTICE_Q.length){go.style.display="";ok.className="bcancel";}
   else{go.style.display="none";ok.className="bsave";}
 };
+
+
+/* ══ v11: 교육 VOD 공개 범위 (회사 전체 · 본사 전체 · 본사 팀장 · 직영점 매니저) ══ */
+var AUD_LIST=[["all","회사 전체"],["hq","본사 전체"],["lead","본사 팀장"],["mgr","직영점 매니저"]];
+function vodAud(v){var a=Array.isArray(v&&v.aud)&&v.aud.length?v.aud:["all"];return a;}
+function vodAudLabel(v){var a=vodAud(v);if(a.indexOf("all")!==-1)return "";return "🔒 "+AUD_LIST.filter(function(x){return a.indexOf(x[0])!==-1;}).map(function(x){return x[1];}).join("·");}
+function vodBucket(v){var a=vodAud(v);if(a.indexOf("all")!==-1||a.indexOf("mgr")!==-1)return "vod";if(a.indexOf("hq")!==-1)return "vod_hq";return "vod_lead";}
+var _curSections11=curSections;
+curSections=function(){
+  var m=_curSections11(),all=[],hq=[],lead=[];
+  (APP.vods||[]).forEach(function(v){var b=vodBucket(v);if(b==="vod")all.push(v);else if(b==="vod_hq")hq.push(v);else lead.push(v);});
+  m.vod={vcats:APP.vcats||[],vods:all};
+  if(SESS&&SESS.hq)m.vod_hq=hq;
+  if(SESS&&SESS.lead)m.vod_lead=lead;
+  return m;
+};
+var _appFromMap11=appFromMap;
+appFromMap=function(m){
+  var a=_appFromMap11(m);
+  a.vods=(a.vods||[]).concat(Array.isArray(m.vod_hq)?m.vod_hq:[],Array.isArray(m.vod_lead)?m.vod_lead:[]);
+  return a;
+};
+var _loadAll11=loadAll;
+loadAll=async function(){
+  if(SESS&&SESS.lead===undefined){try{var r=await SB.rpc("is_lead");SESS.lead=!!r.data;}catch(e){SESS.lead=false;}}
+  return _loadAll11.apply(this,arguments);
+};
+function vmAudSet(a){
+  a=a&&a.length?a:["all"];
+  document.querySelectorAll("#vmaud input").forEach(function(c){c.checked=a.indexOf(c.value)!==-1;});
+  vmAudSync();
+}
+function vmAudSync(){
+  var box=el("vmaud");if(!box)return;
+  var all=box.querySelector("input[value=all]"),hq=box.querySelector("input[value=hq]"),lead=box.querySelector("input[value=lead]"),mgr=box.querySelector("input[value=mgr]");
+  if(all.checked){[hq,lead,mgr].forEach(function(c){c.checked=true;c.disabled=true;});}
+  else{[hq,mgr].forEach(function(c){c.disabled=false;});
+    if(hq.checked){lead.checked=true;lead.disabled=true;}else lead.disabled=!(SESS&&SESS.lead);}
+  var lab=lead.closest("label");if(lab)lab.title=(SESS&&SESS.lead)?"":"본사 팀장 계정만 '본사 팀장 전용'으로 지정할 수 있어요";
+}
+function vmAudGet(){
+  var a=[];document.querySelectorAll("#vmaud input").forEach(function(c){if(c.checked)a.push(c.value);});
+  if(a.indexOf("all")!==-1)return ["all"];
+  if(a.indexOf("hq")!==-1)a=a.filter(function(x){return x!=="lead";});
+  return a;
+}
+(function(){var b=el("vmaud");if(b)b.addEventListener("change",vmAudSync);})();
+function oAddV(){
+  VEI=null;el("vmt").textContent="영상 추가";
+  fillVC(el("vmc"),VCAT!=="전체"?VCAT:"");
+  el("vmtit").value="";el("vmurl").value="";el("vmdesc").value="";
+  vmAudSet(["all"]);
+  om("vm");
+}
+function oEditV(i){
+  VEI=i;var v=(APP.vods||[])[i];
+  el("vmt").textContent="영상 수정";
+  fillVC(el("vmc"),v.cat);
+  el("vmtit").value=v.title;el("vmurl").value=v.url;el("vmdesc").value=v.desc||"";
+  vmAudSet(vodAud(v));
+  om("vm");
+}
+function saveV(){
+  if(!APP.vods)APP.vods=[];
+  var cat=el("vmc").value;
+  if(cat==="__new__"){
+    cat=el("vncv").value.trim();
+    if(!cat){uiAlert("폴더 이름을 입력해 주세요.");return;}
+    var cs=vodCats();if(cs.indexOf(cat)===-1)cs.push(cat);APP.vcats=cs;
+  }
+  var title=el("vmtit").value.trim(),url=el("vmurl").value.trim(),desc=el("vmdesc").value.trim();
+  if(!title||!url){uiAlert("제목과 유튜브 주소를 입력해 주세요.");return;}
+  if(!getVid(url)){uiAlert("올바른 유튜브 주소를 입력해 주세요.");return;}
+  if(/sk-ant-|sk-[A-Za-z0-9]{20,}|비밀번호\s*[:：]\s*\S+/i.test(desc)){uiAlert("설명에 API 키나 비밀번호 같은 민감한 값이 들어 있어요. 빼고 저장해 주세요.");return;}
+  var aud=vmAudGet();if(!aud.length){uiAlert("공개 범위를 하나 이상 골라 주세요.");return;}
+  if(aud.length===1&&aud[0]==="lead"&&!(SESS&&SESS.lead)){uiAlert("본사 팀장 전용은 본사 팀장 계정만 지정할 수 있어요.");return;}
+  var o={cat:cat,title:title,url:url,desc:desc,aud:aud};
+  if(VEI!==null)APP.vods[VEI]=o;else APP.vods.push(o);
+  if(cat)VFOPEN[cat]=1;
+  sv();cm("vm");rVod();
+}
 
 </script>
 </body></html>
