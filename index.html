@@ -395,7 +395,7 @@ button.fdl{border:none;cursor:pointer;font-family:inherit}
 <div class="tab" id="tman">📘 업무 매뉴얼</div><div class="tab" id="tvod">🎥 교육 VOD</div>
 <div class="tab" id="tfl">📎 자료실</div>
 <div class="tab" id="tchat">🤖 챗봇</div>
-<div class="tab" id="twiki" style="display:none">📚 지식창고</div>
+<div class="tab" id="twiki" style="display:none">📚 지식창고(본사정보)</div>
 <div class="tab" id="thqfl" style="display:none">🗂️ 본사자료실</div>
 <div class="tab" id="tcourse">🎓 신입교육</div><div class="tab" id="trep">💬 문의·요청</div><div class="tab" id="tleave" style="display:none">🌴 연차</div><div class="tab" id="tatt" style="display:none">🕒 근태</div><div class="tab" id="tadm" style="display: none;">⚙️ 관리</div>
 </div>
@@ -411,6 +411,7 @@ button.fdl{border:none;cursor:pointer;font-family:inherit}
 <div class="blist" id="blist"></div><div class="bc" id="bc"></div></div>
 <div id="VP" style="display: none;">
 <div class="catbar" id="vcatbar" style="margin-top:12px"></div>
+<div style="margin:10px 0 2px"><input autocomplete="off" id="vq" placeholder="🔍 영상 제목·설명·폴더 이름으로 검색" style="width:100%;max-width:440px;padding:9px 12px;border:.5px solid rgba(0,0,0,.18);border-radius:10px;font-size:13.5px;font-family:inherit;background:#fff" type="search"/></div>
 <div class="stbar" id="vst"></div>
 <div class="vc" id="vc"></div>
 </div>
@@ -507,7 +508,7 @@ button.fdl{border:none;cursor:pointer;font-family:inherit}
 <p class="mut" style="margin-bottom:10px">챗봇이 틀린 답을 했거나, 궁금한 점·바뀐 내용이 있으면 남겨 주세요. 본사에서 확인 후 답변하면 아래 "내 문의 내역"에 표시됩니다.</p>
 <div class="repq" id="repCtx" style="display:none"></div>
 <div class="fd"><select id="repKind"><option>질문·요청</option><option>오류 신고</option></select></div>
-<div class="fd"><textarea id="repText" placeholder="예) 잠실역점 주차 등록 방법이 바뀌었어요 / 챗봇이 환불 기준을 잘못 안내해요" rows="4"></textarea></div>
+<div class="mut" style="font-size:12.5px;margin:-2px 0 6px;line-height:1.6">✍️ 본사가 다시 묻지 않고 바로 답할 수 있게 구체적으로 적어 주세요: <b>① 무엇을 물었는지(어느 지점·어떤 상황) ② 어떻게 안내받았는지 ③ 원래 맞다고 생각하는 내용</b></div><div class="fd"><textarea id="repText" placeholder="예) 위례성남점 손님이 주말에 회의실을 쓰고 싶다고 하는데, 주말 회의실 요금과 예약 방법이 위키에 없어요. 평일 요금과 같은지, 예약은 어디로 받는지 알려 주세요." rows="5"></textarea></div>
 <button class="tbm" id="repSend">문의 보내기</button></div>
 <div class="card2"><div class="asect">📋 내 문의 내역</div><div id="myReports"></div></div>
 <div class="card2" id="repAdminSec" style="display:none"><div class="asect">🗂️ 전체 문의 처리 (본사) </div><div class="repbar">
@@ -568,7 +569,7 @@ button.fdl{border:none;cursor:pointer;font-family:inherit}
 </div></div>
 
 </div>
-<div class="vov" id="vov"><div class="vob"><span class="vcl" id="vclbtn">✕ 닫기</span><iframe allow="autoplay" allowfullscreen="" id="vfr" src=""></iframe></div></div>
+<div class="vov" id="vov"><div class="vob"><span class="vcl" id="vclbtn">✕ 닫기</span><iframe allow="autoplay" allowfullscreen="" id="vfr" src=""></iframe><div id="vinfo2" style="background:#fff;border-radius:12px;margin-top:10px;padding:14px 16px;max-height:42vh;overflow:auto;color:#1a1917"></div></div></div>
 <div class="ov" id="fm"><div class="md">
 <h3 id="fmt">항목 수정</h3>
 <div class="fd"><label>카테고리</label><select id="fmc"></select></div>
@@ -3855,7 +3856,7 @@ function bindRepCards(box,rows,admin){
     this.disabled=true;
     try{await rpc("add_report_reply",{p_id:id,p_body:rp});}catch(e){this.disabled=false;uiAlert(errMsg(e));return;}
     notify("report_done",id);REP_OPEN[id]=true;
-    toast("답변을 남겼어요. 문의한 사람에게 전달됩니다.");rRep();updateBadges();});});
+    toast("답변을 남겼어요. 문의한 사람에게 전달됩니다.");rRep();updateBadges();askWikiReflect(id,rp);});});
   box.querySelectorAll(".repfaq").forEach(function(b){b.addEventListener("click",function(){
     var x=rows.find(function(y){return String(y.id)===b.getAttribute("data-id");});startFaqFromQuestion(x.question,x.content);});});
 }
@@ -4715,7 +4716,7 @@ async function openFixLocate(rid){
   document.body.appendChild(ov);
   ov.querySelector(".fixx").addEventListener("click",fixCloseAll);
   ov.addEventListener("click",function(e){if(e.target===ov)fixCloseAll();});
-  var req=(rid&&typeof rid==="object")?rid:{id:+rid};if(rid&&typeof rid==="object")rid=null;
+  var req=(rid&&typeof rid==="object")?rid:{id:+rid};if(rid&&typeof rid==="object")rid=rid.id||null;
   var r=await api("fix_locate",req);
   var body=ov.querySelector(".fixbody");if(!body)return;
   if(!r||!r.ok){body.innerHTML="<div class='mut'>"+esc((r&&r.error)||"찾지 못했어요.")+"</div>";return;}
@@ -4872,6 +4873,188 @@ async function renderNoticeFiles(box,files){
     })(nodes[i],imgs[i]);
   }
 }
+
+/* ══ v10: 교육 VOD — 검색 · 폴더 · 영상 설명 · 댓글 ══ */
+var VQ="",VFOPEN={},VOD_CUR=null;
+function vodCats(){
+  var vods=APP.vods||[];
+  var base=(APP.vcats&&APP.vcats.length)?APP.vcats.slice():[];
+  vods.forEach(function(v){if(v.cat&&base.indexOf(v.cat)===-1)base.push(v.cat);});
+  return base;
+}
+function rVod(){
+  var vc=vodCats();
+  if(VCAT!=="전체"&&vc.indexOf(VCAT)===-1)VCAT="전체";
+  el("vcatbar").innerHTML=["전체"].concat(vc).map(function(c){
+    return"<button class='cbt"+(c===VCAT?" on":"")+"' data-vc='"+encodeURIComponent(c)+"'>"+(c==="전체"?"":"📁 ")+esc(c)+"</button>";
+  }).join("");
+  document.querySelectorAll("#vcatbar .cbt").forEach(function(b){
+    b.addEventListener("click",function(){VCAT=decodeURIComponent(this.getAttribute("data-vc"));if(VCAT!=="전체")VFOPEN[VCAT]=1;rVod();});
+  });
+  var q=el("vq");if(q&&q.value.trim()!==VQ)q.value=VQ;
+  rVL();
+}
+function vodMatch(v,q){
+  if(!q)return true;
+  var t=((v.title||"")+" "+(v.desc||"")+" "+(v.cat||"")).toLowerCase();
+  return q.toLowerCase().split(/\s+/).filter(Boolean).every(function(w){return t.indexOf(w)!==-1;});
+}
+function rVL(){
+  var EM=editOk("vod"),HQ=isHQ();
+  var vods=APP.vods||[];
+  var fil=vods.filter(function(v){return (VCAT==="전체"||v.cat===VCAT)&&vodMatch(v,VQ);});
+  el("vst").textContent=VQ?("‘"+VQ+"’ 검색 결과 "+fil.length+"개 · 전체 "+vods.length+"개 영상"):("총 "+vods.length+"개 영상 · 폴더 "+vodCats().length+"개");
+  var cont=el("vc"),h="";
+  if(HQ){
+    h+="<div class='tbar' style='padding-top:12px;display:flex;gap:6px;flex-wrap:wrap;align-items:center'><button class='tbm' id='addvb'>+ 영상 추가</button>";
+    if(EM)h+="<button class='tbo' id='addvf'>📁 폴더 추가</button>";
+    else h+="<span class='mut' style='font-size:12px'>폴더 추가·이름 변경·영상 수정/삭제는 상단 ✏️ 편집을 켜면 나와요</span>";
+    h+="</div>";
+  }
+  if(!fil.length&&!(EM&&!VQ)){
+    h+="<div class='nr'><div class='nri'>🎦</div>"+(VQ?"검색 결과가 없어요.":"등록된 교육 영상이 없습니다.")+"</div>";
+    cont.innerHTML=h;bVod();return;
+  }
+  var grp={};
+  fil.forEach(function(v){var c=v.cat||"기타";if(!grp[c])grp[c]=[];grp[c].push(v);});
+  var cats=vodCats();if(grp["기타"]&&cats.indexOf("기타")===-1)cats.push("기타");
+  if(VCAT!=="전체")cats=cats.filter(function(c){return c===VCAT;});
+  var allOpen=!!VQ||VCAT!=="전체";
+  cats.forEach(function(cat,ci){
+    if(!grp[cat]&&!(EM&&!VQ))return;
+    var list=grp[cat]||[],open=allOpen||VFOPEN[cat],ec=encodeURIComponent(cat);
+    h+="<div class='sh vfh' data-c='"+ec+"' style='cursor:pointer;user-select:none'><span style='width:16px;display:inline-block;color:#0d5c3a'>"+(open?"▾":"▸")+"</span><span class='stn'>📁 "+esc(cat)+"</span><span class='scn'>"+list.length+"개</span>";
+    if(EM&&VCAT==="전체")h+="<span style='margin-left:8px;display:inline-flex;gap:4px'><button class='eb vfup' data-c='"+ec+"'"+(ci===0?" disabled":"")+">↑</button><button class='eb vfdn' data-c='"+ec+"'"+(ci===cats.length-1?" disabled":"")+">↓</button><button class='eb vfren' data-c='"+ec+"'>이름 변경</button><button class='eb dl vfdel' data-c='"+ec+"'>삭제</button></span>";
+    h+="</div>";
+    if(!open)return;
+    if(!list.length){h+="<div class='mut' style='margin:0 0 14px 22px'>아직 영상이 없어요.</div>";return;}
+    h+="<div class='vg'>";
+    list.forEach(function(v){
+      var gi=vods.indexOf(v),vid=getVid(v.url);
+      var th=vid?"https://img.youtube.com/vi/"+vid+"/mqdefault.jpg":"";
+      h+="<div class='vcard'><div class='vth' data-i='"+gi+"'>";
+      h+=th?"<img src='"+esc(th)+"' loading='lazy'>":"<div style='position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#555;font-size:12px'>썸네일 없음</div>";
+      h+="<div class='pico'>▶</div></div>";
+      h+="<div class='vinfo vopen' data-i='"+gi+"' style='cursor:pointer'><span class='vbg'>"+esc(v.cat)+"</span><div class='vtl'>"+esc(v.title)+"</div>"+(v.desc?"<div class='vds' style='display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden'>"+esc(v.desc)+"</div>":"")+"</div>";
+      if(EM)h+="<div class='ver2'><button class='eb vedt' data-i='"+gi+"'>✏️ 수정</button><button class='eb dl vdel' data-i='"+gi+"'>🗑️ 삭제</button></div>";
+      h+="</div>";
+    });
+    h+="</div>";
+  });
+  cont.innerHTML=h;bVod();
+}
+function bVod(){
+  var av=el("addvb");if(av)av.addEventListener("click",function(){oAddV();if(VCAT!=="전체"){var s=el("vmc");if(s){s.value=VCAT;el("vnc").style.display="none";}}});
+  var af=el("addvf");if(af)af.addEventListener("click",async function(){
+    var n=await uiPrompt("새 폴더 이름 (예: 신입사원 온보딩 교육)");if(!n||!n.trim())return;n=n.trim();
+    var a=vodCats();if(a.indexOf(n)!==-1){uiAlert("이미 있는 폴더예요.");return;}
+    a.push(n);APP.vcats=a;VFOPEN[n]=1;sv();rVod();
+  });
+  document.querySelectorAll("#vc .vfh").forEach(function(e){e.addEventListener("click",function(ev){
+    if(ev.target.closest("button"))return;
+    var c=decodeURIComponent(this.getAttribute("data-c"));VFOPEN[c]=!VFOPEN[c];rVL();});});
+  function mv(c,d){var a=vodCats(),i=a.indexOf(c),j=i+d;if(i<0||j<0||j>=a.length)return;a.splice(i,1);a.splice(j,0,c);APP.vcats=a;sv();rVod();}
+  document.querySelectorAll("#vc .vfup").forEach(function(b){b.addEventListener("click",function(){mv(decodeURIComponent(this.getAttribute("data-c")),-1);});});
+  document.querySelectorAll("#vc .vfdn").forEach(function(b){b.addEventListener("click",function(){mv(decodeURIComponent(this.getAttribute("data-c")),1);});});
+  document.querySelectorAll("#vc .vfren").forEach(function(b){b.addEventListener("click",async function(){
+    var c=decodeURIComponent(this.getAttribute("data-c"));var n=await uiPrompt("‘"+c+"’ 폴더의 새 이름");if(!n||!n.trim()||n.trim()===c)return;n=n.trim();
+    var a=vodCats();if(a.indexOf(n)!==-1){uiAlert("이미 있는 폴더 이름이에요.");return;}
+    a[a.indexOf(c)]=n;APP.vcats=a;(APP.vods||[]).forEach(function(v){if(v.cat===c)v.cat=n;});
+    if(VCAT===c)VCAT=n;if(VFOPEN[c])VFOPEN[n]=1;sv();rVod();});});
+  document.querySelectorAll("#vc .vfdel").forEach(function(b){b.addEventListener("click",async function(){
+    var c=decodeURIComponent(this.getAttribute("data-c"));
+    if((APP.vods||[]).some(function(v){return v.cat===c;})){uiAlert("폴더 안에 영상이 있어서 지울 수 없어요. 영상을 다른 폴더로 옮긴 뒤 지워 주세요.");return;}
+    if(!(await uiConfirm("‘"+c+"’ 폴더를 삭제할까요?")))return;
+    APP.vcats=vodCats().filter(function(x){return x!==c;});sv();rVod();});});
+  document.querySelectorAll("#vc .vth,#vc .vopen").forEach(function(e){
+    e.addEventListener("click",function(){openVod(+this.getAttribute("data-i"));});
+  });
+  document.querySelectorAll("#vc .vedt").forEach(function(e){
+    e.addEventListener("click",function(ev){ev.stopPropagation();oEditV(+this.getAttribute("data-i"));});
+  });
+  document.querySelectorAll("#vc .vdel").forEach(function(e){
+    e.addEventListener("click",async function(ev){
+      ev.stopPropagation();var i=+this.getAttribute("data-i");
+      if(!(await uiConfirm("이 영상을 삭제할까요?")))return;
+      APP.vods.splice(i,1);sv();rVod();
+    });
+  });
+}
+function openVod(i){
+  var v=(APP.vods||[])[i];if(!v)return;
+  var vid=getVid(v.url);VOD_CUR=vid;
+  el("vfr").src=vid?"https://www.youtube.com/embed/"+vid+"?autoplay=1":"";
+  var box=el("vinfo2");
+  if(box){
+    box.innerHTML="<div class='vbg' style='display:inline-block;margin-bottom:6px'>📁 "+esc(v.cat)+"</div><div style='font-weight:700;font-size:16px;margin-bottom:6px'>"+esc(v.title)+"</div>"
+      +(v.desc?"<div style='white-space:pre-line;font-size:13.5px;line-height:1.7;margin-bottom:12px'>"+esc(v.desc)+"</div>":"<div class='mut' style='margin-bottom:12px'>영상 설명이 없어요.</div>")
+      +"<div class='asect' style='margin-top:6px'>💬 댓글 <span id='vcmCnt'></span></div><div id='vcmList'><div class='mut'>불러오는 중…</div></div>"
+      +"<div class='ntcf'><textarea id='vcmIn' placeholder='궁금한 점, 현장 팁 등을 남겨 주세요' maxlength='1000'></textarea><button class='tbm' id='vcmGo'>등록</button></div>";
+    el("vcmGo").addEventListener("click",async function(){
+      var t=el("vcmIn").value.trim();if(!t){uiAlert("댓글을 입력해 주세요.");return;}
+      this.disabled=true;var me=this;
+      try{await rpc("add_vod_comment",{p_vod:vid,p_body:t});}catch(e){me.disabled=false;uiAlert(String(e&&e.message||e).indexOf("TOO_MANY")!==-1?"잠시 후 다시 등록해 주세요.":errMsg(e));return;}
+      me.disabled=false;el("vcmIn").value="";loadVodComments(vid);
+    });
+  }
+  el("vov").classList.add("on");
+  try{logEv("vod",v.title);}catch(e){}
+  if(vid)loadVodComments(vid);
+}
+async function loadVodComments(vid){
+  var list=el("vcmList");if(!list)return;
+  var r=await SB.from("vod_comments").select("*").eq("vod_id",vid).order("at",{ascending:true});
+  if(VOD_CUR!==vid)return;
+  if(r.error){list.innerHTML="<div class='mut'>댓글을 불러오지 못했어요.</div>";return;}
+  var cs=r.data||[];el("vcmCnt").textContent=cs.length?String(cs.length):"";
+  list.innerHTML=cs.length?cs.map(function(m){var mine=m.user_id===SESS.uid||SESS.role==="admin";
+    return "<div class='ntcm'><div class='ntm'><b style='color:#22211e'>"+esc(whoLabel(m.login_id,m.name))+"</b> · "+esc(fmtDT(m.at))+(mine?" <button class='eb vcmd' data-id='"+m.id+"'>삭제</button>":"")+"</div><div class='ntcb'>"+esc(m.body)+"</div></div>";}).join(""):"<div class='mut' style='margin-bottom:8px'>첫 댓글을 남겨 보세요.</div>";
+  list.querySelectorAll(".vcmd").forEach(function(b){b.addEventListener("click",async function(){
+    if(!(await uiConfirm("이 댓글을 삭제할까요?")))return;
+    try{await rpc("delete_vod_comment",{p_id:+this.getAttribute("data-id")});}catch(e){uiAlert(errMsg(e));return;}
+    loadVodComments(vid);});});
+}
+(function(){
+  var q=el("vq");if(q){var tm=null;q.addEventListener("input",function(){var v=this.value;clearTimeout(tm);tm=setTimeout(function(){VQ=v.trim();rVL();},200);});}
+  function clr(){VOD_CUR=null;var b=el("vinfo2");if(b)b.innerHTML="";}
+  var c=el("vclbtn");if(c)c.addEventListener("click",clr);
+  var o=el("vov");if(o)o.addEventListener("click",function(e){if(e.target===this)clr();});
+})();
+
+/* ══ v10: 문의 — 구체적으로 쓰도록 예시 · 답변 후 위키 반영 ══ */
+var REP_PH={"오류 신고":"예) 챗봇에 \"잠실점 비상주 중도해지하면 환불돼?\"라고 물었더니 \"남은 기간 일할 계산해서 환불\"이라고 했어요. 제가 알기로는 비상주는 중도해지해도 환불이 없어요. 어느 쪽이 맞는지 확인 부탁드려요.",
+  "질문·요청":"예) 위례성남점 손님이 주말에 회의실을 쓰고 싶다고 하는데, 주말 회의실 요금과 예약 방법이 위키에 없어요. 평일 요금과 같은지, 예약은 어디로 받는지 알려 주세요."};
+function repPh(){var k=el("repKind"),t=el("repText");if(k&&t)t.placeholder=REP_PH[k.value]||REP_PH["질문·요청"];}
+(function(){var k=el("repKind");if(k){k.addEventListener("change",repPh);repPh();}})();
+var _openReport10=openReport;
+openReport=function(kind,q,a){_openReport10(kind,q,a);repPh();};
+async function askWikiReflect(id,rp){
+  if(!isHQ())return;
+  var ok=await uiDialog({msg:"이 답변 내용을 위키(운영 FAQ·업무 매뉴얼·지점 정보)에도 반영할까요?\n\n반영해야 챗봇도 다음부터 같은 질문에 바르게 답해요. 고칠 곳과 바꿀 문구를 찾아서 보여드리고, 확인 후 적용하면 저장돼요.",ok:"반영하기",cancel:"이번엔 안 함"});
+  if(ok)openFixLocate({id:id,reply:rp});
+}
+
+/* ══ v10: 로그인 공지 팝업 → 공지로 바로 가기 ══ */
+(function(){
+  var ok=el("ntvOk");if(!ok||el("ntvGo"))return;
+  var go=document.createElement("button");go.className="bsave";go.id="ntvGo";go.textContent="📢 공지 확인하기";go.style.display="none";
+  ok.parentNode.insertBefore(go,ok);
+  go.addEventListener("click",async function(){
+    var x=NOTICE_Q.shift();if(!x)return;
+    try{await rpc("mark_notice_read",{p_id:x.id});}catch(e){}
+    el("ntv").classList.remove("on");
+    NT_VIEW=x.id;goTab("notice");
+    try{await rNoticeView(x.id);}catch(e){}
+    updateBadges();
+  });
+})();
+var _showNextNotice10=showNextNotice;
+showNextNotice=function(){
+  _showNextNotice10();
+  var go=el("ntvGo"),ok=el("ntvOk");if(!go||!ok)return;
+  if(NOTICE_Q.length){go.style.display="";ok.className="bcancel";}
+  else{go.style.display="none";ok.className="bsave";}
+};
 
 </script>
 </body></html>
