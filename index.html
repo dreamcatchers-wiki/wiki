@@ -495,7 +495,7 @@ button.fdl{border:none;cursor:pointer;font-family:inherit}
 <div style="display:none">
 </div>
 </div></div>
-<div id="NOTICEP" style="display:none"><div class="ct"><div id="noticeTabList"></div></div></div>
+<div id="NOTICEP" style="display:none"><div class="ct"><div id="ntWriteBar" style="display:none;margin-bottom:12px"><button class="tbm" id="ntWriteBtn">✏️ 공지 쓰기</button> <span class="mut">대표·본사 직원만 보이는 버튼이에요</span></div><div id="noticeTabList"></div></div></div>
 <div id="MANP" style="display:none"><div class="ct">
 <div class="guide">📘 입사 시 받는 업무 매뉴얼입니다. 여기 있는 내용은 <b>챗봇이 답변할 때 참고</b>합니다.</div>
 <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap"><input id="manQ" placeholder="매뉴얼 안에서 찾기" style="flex:1;min-width:160px;font-family:inherit;font-size:14px;padding:9px 11px;border-radius:9px;border:.5px solid rgba(0,0,0,.2)" type="search"/><button class="tbm" id="manAdd" style="display:none">+ 매뉴얼 추가</button></div>
@@ -2718,11 +2718,12 @@ function rCur(){
 function applyAdminSections(){
   var adm=SESS&&SESS.role==="admin",hq=isHQ();
   ["admUsers","admLogs","admBackup","admAssign"].forEach(function(id){var e=el(id);if(e)e.style.display=adm?"":"none";});
-  ["admPw","admChanges","admGaps","admNotice","admReview","admUsage","admCourse"].forEach(function(id){var e=el(id);if(e)e.style.display=hq?"":"none";});
+  ["admPw","admChanges","admGaps","admNotice","admReview","admUsage","admCourse","ntWriteBar"].forEach(function(id){var e=el(id);if(e)e.style.display=hq?"":"none";});
   var k=el("admKb");if(k)k.style.display="none";
   var g=el("faqGuide");if(g)g.style.display=hq?"":"none";
 }
 
+document.addEventListener("click",function(e){if(!e.target||e.target.id!=="ntWriteBtn"||!isHQ())return;goTab("adm");setTimeout(function(){var a=el("admNotice");if(a)a.scrollIntoView({behavior:"smooth",block:"start"});var t=el("ntTitle");if(t)t.focus();},300);});
 /* ══ 저장공간 사용량 ══ */
 function fmtMB(b){b=+b||0;return b>=1073741824?(b/1073741824).toFixed(2)+"GB":(b/1048576).toFixed(1)+"MB";}
 async function showUsage(){
