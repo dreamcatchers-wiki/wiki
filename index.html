@@ -3119,8 +3119,8 @@ async function ackNotice(){
 /* ══ 연차 (회계연도 기준) ══ */
 var LV_ST={"대기":"p-new","승인":"p-done","반려":"p-x","철회":"p-x","취소요청":"p-ing","취소":"p-x"};
 function lvRange(r){var a=String(r.start_date).slice(0,10),b=String(r.end_date).slice(0,10);return a===b?a:a+" ~ "+b;}
-function unitOf(dh){dh=+dh||8;return dh===8?"일":"회";}
-function amt(n,dh){n=Math.round((+n||0)*10)/10;dh=+dh||8;return dh===8?n+"일":n+"회("+(Math.round(n*dh*10)/10)+"시간)";}
+function unitOf(dh){return "일";}
+function amt(n,dh){n=Math.round((+n||0)*10)/10;dh=+dh||8;return dh===8?n+"일":n+"일("+(Math.round(n*dh*10)/10)+"시간)";}
 function d10(x){return String(x||"").slice(0,10);}
 function dayBefore(x){var d=new Date(d10(x)+"T00:00:00");d.setDate(d.getDate()-1);return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);}
 function bucketDesc(b){return dayBefore(b.end)+"까지 사용 (지나면 소멸)";}
@@ -3140,10 +3140,10 @@ async function rLeave(){
       h+=(s.buckets||[]).map(function(b){
         return "<div class='lvb'><b>"+esc(b.label)+"</b> <span class='mut'>"+esc(bucketDesc(b))+"</span><div class='mut'>발생 "+amt(b.granted,dh)+(b.kind==="monthly"?" (최대 "+amt(b.granted_full,dh)+")":"")+" · 사용 "+amt(b.used,dh)+" · 결재 대기 "+amt(b.pending,dh)+(+b.adjust?" · 조정 "+amt(b.adjust,dh):"")+" · <b>남음 "+amt(b.remaining,dh)+"</b></div></div>";
       }).join("");
-      h+="<div class='mut' style='margin-top:6px'>입사일 "+d10(s.hire_date)+(dh!=8?" · 하루 "+dh+"시간 근무 기준":"")+(s.next_year_granted?" · 내년 1월 1일 "+amt(s.next_year_granted,dh)+" 발생 예정":"")+"</div>";
+      h+="<div class='mut' style='margin-top:6px'>입사일 "+d10(s.hire_date)+(dh!=8?" · 하루 "+dh+"시간 근무 기준":"")+(s.next_year_granted?" · "+d10(s.next_grant_date)+" "+amt(s.next_year_granted,dh)+" 발생 예정":"")+"</div>";
       el("lvSum").innerHTML=h;
     }
-    el("lvUnitNote").textContent=dh!=8?"1회 = "+dh+"시간 근무일 하루입니다. 반차는 0.5회입니다.":"";
+    el("lvUnitNote").textContent=dh!=8?"1일 = "+dh+"시간 근무일 하루입니다. 반차는 0.5일입니다.":"";
     // 통보
     var pbox=el("lvPromos");
     var plist=pr.error?[]:pr.data;
@@ -3263,13 +3263,13 @@ async function rLeaveAdmin(){
       +"<td><button class='eb lvadj' data-u='"+s.user_id+"'>조정</button> <button class='eb lvcmp' data-u='"+s.user_id+"'>퇴사 정산</button></td></tr>";
   });
   if(!st.length)h+="<tr><td colspan='6' class='mut'>연차 대상 계정이 없어요. 관리 탭 → 계정 수정에서 '연차 관리 대상'을 켜 주세요.</td></tr>";
-  h+="</table></div><div class='mut' style='margin-top:6px'>※ 입사일만 넣으면 법정 연차가 자동 계산됩니다(회계연도 기준, 12/31 소멸). 결근·출근율 미달이나 도입 전 사용분은 '조정'으로 반영하세요.<br>※ 공휴일은 자동으로 빠지지 않아요. 근무 요일은 월~금 기준입니다.</div>";
+  h+="</table></div><div class='mut' style='margin-top:6px'>※ 입사일만 넣으면 법정 연차가 자동 계산됩니다(입사일 기준: 입사 1년마다 발생, 다음 입사기념일 전날 소멸). 결근·출근율 미달이나 도입 전 사용분은 '조정'으로 반영하세요.<br>※ 공휴일은 자동으로 빠지지 않아요. 근무 요일은 월~금 기준입니다.</div>";
   // 통보 기록
   h+="<div class='asect' style='margin-top:18px'>📨 사용촉진 통보 기록</div>";
   h+=pr.data.length?"<div class='tblw'><table class='tbl'><tr><th>직원</th><th>구분</th><th>보낸 날</th><th>확인</th><th>제출한 날짜</th></tr>"+pr.data.slice(0,80).map(function(p){
     var t=p.stage===1?"1차 촉구":p.stage===2?"사용일 지정":"현황 안내";
     return "<tr><td>"+esc(who(p.user_id))+"</td><td>"+t+"</td><td>"+esc(fmtD(p.created_at))+"</td><td>"+(p.read_at?esc(fmtDT(p.read_at)):"<span class='no'>안 읽음</span>")+"</td><td>"+(p.plan_dates?p.plan_dates.map(d10).join(", "):(p.designated?"지정: "+p.designated.map(d10).join(", "):"-"))+"</td></tr>";
-  }).join("")+"</table></div>":"<div class='mut'>아직 보낸 통보가 없어요. 매년 7/1(1차 촉구), 9/1·12/1(현황 안내)에 자동으로 나갑니다.</div>";
+  }).join("")+"</table></div>":"<div class='mut'>아직 보낸 통보가 없어요. 직원마다 연차 소멸 6개월 전(1차 촉구), 3개월·1개월 전(현황 안내)에 자동으로 나갑니다.</div>";
   // 결재자
   var apv=(ap.data&&ap.data.value)||[];
   h+="<div class='asect' style='margin-top:18px'>🖊️ 연차 결재자</div><div class='mut'>현재: "+(apv.length?apv.map(function(x){return esc(whoLabel(x.login_id,x.name));}).join(", "):"지정 안 됨 (관리자 계정이 결재)")+"</div>"
@@ -3314,7 +3314,7 @@ async function rLeaveAdmin(){
     var d=await uiPrompt(s.name+" 퇴사일 (예: 2027-03-31)",{type:"date"});
     if(!d)return;
     var c;try{c=await rpc("leave_compare",{p_user:u,p_end:d});}catch(e){uiAlert(errMsg(e));return;}
-    uiAlert(s.name+" · 퇴사일 "+d+"까지 발생한 연차\n\n회계연도 기준: "+amt(c.fiscal,c.daily_hours)+"\n입사일 기준: "+amt(c.anniversary,c.daily_hours)+"\n\n"+(+c.diff>0?"입사일 기준이 "+amt(c.diff,c.daily_hours)+" 더 많아요. 이 차이만큼 연차수당 정산이 필요할 수 있습니다.":"회계연도 기준이 같거나 더 많아요. 추가 정산은 필요 없습니다.")+"\n\n※ 참고용 계산입니다. 최종 정산은 노무사 확인을 권합니다.");
+    uiAlert(s.name+" · 퇴사일 "+d+"까지 발생한 연차 (입사일 기준)\n\n총 발생: "+amt(c.anniversary,c.daily_hours)+"\n현재 남은 연차: "+amt(s.remaining,c.daily_hours)+"\n\n입사일 기준으로 운영 중이라 기준 차이 정산은 없어요. 퇴사일까지 못 쓴 연차는 연차수당 정산 대상입니다.\n\n※ 참고용 계산입니다. 최종 정산은 노무사 확인을 권합니다.");
   });});
   box.querySelectorAll(".lvdesig").forEach(function(b){b.addEventListener("click",async function(){
     var w=this.closest(".lvplan"),ds=[];w.querySelectorAll(".lvpd").forEach(function(i){if(i.value)ds.push(i.value);});
