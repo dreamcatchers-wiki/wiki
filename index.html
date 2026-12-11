@@ -56,6 +56,11 @@ body{font-family:-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;b
 .sd{width:7px;height:7px;border-radius:50%;background:var(--T);flex-shrink:0}
 .stn{font-size:12px;font-weight:600;color:#5a5853}
 .scn{font-size:11px;color:#999;margin-left:auto}
+.sh.shc{cursor:pointer;background:var(--SF);border:.5px solid var(--BD);border-radius:var(--R);padding:13px 14px;margin:0 0 6px}
+.sh.shc .stn{font-size:14px;color:#17221b}
+.sh.shc.sho{background:#eef5f0;border-color:#cfe3d6}
+.shv{color:var(--T);font-weight:600;margin-left:6px}
+.fgrp{margin:0 0 12px 6px}
 .fi{background:var(--SF);border-radius:var(--R);border:.5px solid var(--BD);margin-bottom:6px;overflow:hidden}
 .fi:hover{border-color:var(--BD2)}
 .fi.op{border-color:rgba(13,92,58,.3)}
@@ -378,20 +383,20 @@ button.fdl{border:none;cursor:pointer;font-family:inherit}
 <div class="hbr"><span class="t1">DREAMCATCHERS</span><span class="t2">드림캐쳐스 운영위키 · 내부 직원용</span></div>
 <div class="hbtns">
 <span class="ubg" id="ubg"></span>
-<button class="hbtn" id="gsbtn" title="통합 검색">🔍<span class="hide-m"> 검색</span></button><button class="hbtn" id="ebt" style="display: none;">✏️ 편집</button>
+<button class="hbtn" id="gsbtn" title="통합 검색">🔍 통합검색</button><button class="hbtn" id="ebt" style="display: none;">✏️ 편집</button>
 <span class="ubg" id="svst" style="display:none"></span>
 <button class="hbtn" id="lout">로그아웃</button>
 </div>
 </div>
 <div class="tabs">
-<div class="tab on" id="tfaq">📋 운영 FAQ</div>
+<div class="tab on" id="tnotice">📢 공지</div><div class="tab" id="tfaq">📋 운영 FAQ</div>
 <div class="tab" id="tbr">🏢 지점별 정보</div>
 <div class="tab" id="tman">📘 업무 매뉴얼</div><div class="tab" id="tvod">🎥 교육 VOD</div>
 <div class="tab" id="tfl">📎 자료실</div>
 <div class="tab" id="tchat">🤖 챗봇</div>
 <div class="tab" id="twiki" style="display:none">📚 지식창고</div>
 <div class="tab" id="thqfl" style="display:none">🗂️ 본사자료실</div>
-<div class="tab" id="tnotice">📢 공지</div><div class="tab" id="tcourse">🎓 신입교육</div><div class="tab" id="trep">💬 문의·요청</div><div class="tab" id="tleave" style="display:none">🌴 연차</div><div class="tab" id="tatt" style="display:none">🕒 근태</div><div class="tab" id="tadm" style="display: none;">⚙️ 관리</div>
+<div class="tab" id="tcourse">🎓 신입교육</div><div class="tab" id="trep">💬 문의·요청</div><div class="tab" id="tleave" style="display:none">🌴 연차</div><div class="tab" id="tatt" style="display:none">🕒 근태</div><div class="tab" id="tadm" style="display: none;">⚙️ 관리</div>
 </div>
 </div>
 <div id="FP" style="display: block;">
@@ -632,7 +637,7 @@ button.fdl{border:none;cursor:pointer;font-family:inherit}
 <script src="config.js"></script>
 <script>
 
-var EM=false,SESS=null,TAB="faq",FCAT="전체",VCAT="전체",SQ="";
+var EM=false,SESS=null,TAB="faq",FCAT="전체",VCAT="전체",SQ="",FOPEN={};
 var FEI=null,BBI=0,BII=null,VEI=null;
 
 /* ── 서버 연결 · 저장/로드 ─────────────────────────────────── */
@@ -860,7 +865,7 @@ async function enterApp(){
   el("ebt").textContent="✏️ 편집";el("ebt").classList.remove("on");
   setSvst("saved");
   resetChatUI();
-  goTab("faq");
+  goTab("notice");
   try{updateBadges();}catch(e){}
   logEv("login");
   checkNotices().catch(function(){});
@@ -1010,7 +1015,8 @@ function rFL(){
   }
   ord.forEach(function(cat){
     if(!grp[cat])return;
-    h+="<div class='sh'><div class='sd'></div><span class='stn'>"+esc(cat)+"</span><span class='scn'>"+grp[cat].length+"개</span></div>";
+    var _cl=(FCAT==="전체"&&!q),_op=!_cl||FOPEN[cat];
+    h+="<div class='sh"+(_cl?" shc":"")+(_op?" sho":"")+"' data-cat='"+encodeURIComponent(cat)+"'><div class='sd'></div><span class='stn'>"+esc(cat)+"</span><span class='scn'>"+grp[cat].length+"개"+(_cl?" <span class='shv'>"+(_op?"접기 ▴":"펼치기 ▾")+"</span>":"")+"</span></div><div class='fgrp' style='"+(_op?"":"display:none")+"'>";
     grp[cat].forEach(function(f){
       h+="<div class='fi"+(EM?" em":"")+"' data-fi='"+f._i+"'>";
       h+="<div class='fq'><div class='fqt'>"+hl(f.q)+"</div>"+(f.updatedAt?"<span style='font-size:10px;color:#999;background:#f0efe9;padding:2px 8px;border-radius:4px;white-space:nowrap;flex-shrink:0;margin-right:4px'>✏️ "+esc(f.updatedAt)+"</span>":"")+"<span class='cv'>\u25BE</span></div>";
@@ -1022,8 +1028,13 @@ function rFL(){
       if(EM)h+="<div class='er'><button class='eb fedt' data-i='"+f._i+"'>\u270F\uFE0F 수정</button><button class='eb dl fdel' data-i='"+f._i+"'>\uD83D\uDDD1\uFE0F 삭제</button></div>";
       h+="</div>";
     });
+    h+="</div>";
   });
   cont.innerHTML=h;
+  cont.querySelectorAll(".sh.shc").forEach(function(hd){hd.addEventListener("click",function(){
+    var c=decodeURIComponent(this.getAttribute("data-cat")),g=this.nextElementSibling,o=g.style.display==="none";
+    g.style.display=o?"":"none";this.classList.toggle("sho",o);if(o)FOPEN[c]=1;else delete FOPEN[c];
+    var v=this.querySelector(".shv");if(v)v.textContent=o?"접기 ▴":"펼치기 ▾";});});
   if(q)cont.querySelectorAll(".fi").forEach(function(x){x.classList.add("op");});
   bFaq();afterFaqRender();
 }
@@ -2030,6 +2041,7 @@ function rReview(){
 /* ══ 이동 헬퍼 (출처 링크·검색·검토에서 사용) ══ */
 function flash(node){if(!node)return;node.classList.add("flash");try{node.scrollIntoView({behavior:"smooth",block:"center"});}catch(e){node.scrollIntoView();}setTimeout(function(){node.classList.remove("flash");},2200);}
 function openFaq(i){
+  if(APP.faqs[i])FOPEN[APP.faqs[i].cat]=1;
   FCAT="전체";SQ="";if(el("SI"))el("SI").value="";
   goTab("faq");
   setTimeout(function(){var c=document.querySelector("#fc .fi[data-fi='"+i+"']");if(c){c.classList.add("op");flash(c);}},60);
@@ -3727,7 +3739,7 @@ cm=function(id){
 };
 
 /* ── 모바일: 자주 쓰는 탭만 보이고 나머지는 '더보기' ── */
-var MAIN_TABS=["tfaq","tbr","tchat","tman","tnotice"];
+var MAIN_TABS=["tnotice","tfaq","tbr","tchat","tman"];
 function tabsLayout(){
   var mob=window.matchMedia("(max-width:600px)").matches;
   var tabs=document.querySelector(".tabs");if(!tabs)return;
