@@ -4715,7 +4715,8 @@ async function openFixLocate(rid){
   document.body.appendChild(ov);
   ov.querySelector(".fixx").addEventListener("click",fixCloseAll);
   ov.addEventListener("click",function(e){if(e.target===ov)fixCloseAll();});
-  var r=await api("fix_locate",{id:+rid});
+  var req=(rid&&typeof rid==="object")?rid:{id:+rid};if(rid&&typeof rid==="object")rid=null;
+  var r=await api("fix_locate",req);
   var body=ov.querySelector(".fixbody");if(!body)return;
   if(!r||!r.ok){body.innerHTML="<div class='mut'>"+esc((r&&r.error)||"찾지 못했어요.")+"</div>";return;}
   FIX_CUR={rid:rid,r:r};
@@ -4768,6 +4769,26 @@ async function openFixLocate(rid){
     fixNoteReply(rid,"FAQ 추가: "+c+" > "+q);toast("FAQ에 추가했어요.");
   });
 }
+/* 챗봇 답변에서 본사 계정은 바로 고치기 */
+async function openFixDirect(q,a){
+  var what=await uiPrompt("이 답변에서 무엇이 틀렸나요?\n(예: 복합기 흑백은 200원으로 바뀌었어요)",{hint:"비워 두면 답변과 위키를 비교해서 찾아봐요"});
+  if(what===null)return;
+  openFixLocate({question:q,answer:a,content:what||""});
+}
+var _decorateBot9=decorateBot;
+decorateBot=function(bubble,question,answer){
+  var b=_decorateBot9(bubble,question,answer);
+  try{
+    if(b&&question&&isHQ()){
+      var bar=b.querySelector(".botbar");
+      if(!bar){bar=document.createElement("div");bar.className="botbar";b.appendChild(bar);}
+      var fb=document.createElement("button");fb.textContent="✏️ 바로 고치기";fb.title="본사 계정만 보여요";
+      fb.addEventListener("click",function(){openFixDirect(question,answer);});
+      bar.appendChild(fb);
+    }
+  }catch(e){}
+  return b;
+};
 document.addEventListener("click",function(e){
   var b=e.target&&e.target.closest&&e.target.closest(".repfix");
   if(b)openFixLocate(b.getAttribute("data-id"));
