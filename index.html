@@ -444,7 +444,7 @@ button.fdl{border:none;cursor:pointer;font-family:inherit}
 <div class="asec" id="admAssign"><div class="asect">💬 문의·요청 담당자</div><p class="mut" style="margin-bottom:8px">문의 종류별로 담당자를 여러 명 지정할 수 있어요. 누구든 먼저 답변하면 완료됩니다.</p><div id="assignBox"></div></div><div class="asec" id="admNotice"><div class="asect">📢 공지 · 읽음 확인</div>
 <p class="mut" style="margin-bottom:8px">올린 공지는 모든 직원이 다음 접속 때 확인 창으로 보고, 누가 읽었는지 아래에 표시됩니다.</p>
 <div class="fd"><input id="ntTitle" placeholder="공지 제목 (예: 위약금 기준 변경)" type="text"/></div>
-<div class="fd"><textarea id="ntBody" placeholder="내용" rows="4"></textarea></div>
+<div class="fd"><textarea id="ntBody" placeholder="내용" rows="4"></textarea></div> <div class="fd"><label class="tbo upl" style="display:inline-flex;cursor:pointer">📎 사진·파일 첨부<input hidden="" id="ntFiles" multiple="" type="file"/></label> <span class="mut" style="font-size:12px">사진은 본문 아래에 바로 보이고, 파일은 내려받기로 보여요 (최대 10개, 파일당 50MB)</span><div id="ntFileList"></div></div>
 <button class="tbm" id="ntPost">공지 올리기</button>
 <div id="noticeList" style="margin-top:12px"></div></div>
 <div class="asec" id="admGaps"><div class="asect">🕳️ 챗봇이 답하지 못한 질문 <span class="pill p-new" id="gapCnt"></span></div>
@@ -607,6 +607,7 @@ button.fdl{border:none;cursor:pointer;font-family:inherit}
 </div></div>
 <div class="ov" id="ntv"><div class="md"><div class="mut" id="ntvKind">📢 본사 공지</div><h3 id="ntvTitle" style="margin-top:4px"></h3>
 <div id="ntvBody" style="white-space:pre-line;font-size:13.5px;line-height:1.7;max-height:50vh;overflow:auto"></div>
+<div id="ntvFiles" style="max-height:40vh;overflow:auto"></div>
 <div class="mut" id="ntvMeta" style="margin-top:10px"></div>
 <div class="mbtns"><button class="bsave" id="ntvOk">확인했습니다</button></div></div></div>
 <div class="ov" id="gsm"><div class="md gsmd"><div style="display:flex;gap:8px;align-items:center"><input autocomplete="off" id="gsq" placeholder="무엇이든 검색 (예: 주차, 위약금, 복합기)" type="search"/><button class="bcancel" id="gsx">닫기</button></div>
@@ -3092,13 +3093,14 @@ function showNextNotice(){
     el("ntvTitle").textContent=x.title;el("ntvBody").textContent=x.body||"";
     el("ntvMeta").textContent=(x.author?x.author+" · ":"")+fmtDT(x.created_at)+(NOTICE_Q.length>1?" · 남은 공지 "+(NOTICE_Q.length-1)+"건":"");
     el("ntvOk").textContent="확인했습니다";
+    renderNoticeFiles(el("ntvFiles"),x.files);
     om("ntv");return;
   }
   var p=PROMO_Q[0];
   if(p){
     el("ntvKind").textContent="🌴 연차 통보";
     el("ntvTitle").textContent=p.stage===1?"연차 사용 촉구":p.stage===2?"연차 사용일 지정 통보":"연차 사용 현황 안내";
-    el("ntvBody").textContent=p.message;
+    el("ntvBody").textContent=p.message;var nvf=el("ntvFiles");if(nvf)nvf.innerHTML="";
     el("ntvMeta").textContent=fmtDT(p.created_at);
     el("ntvOk").textContent=p.stage===1?"사용할 날짜 제출하러 가기":"확인했습니다";
     om("ntv");
@@ -3820,7 +3822,7 @@ function repCard(r,admin){
   if(admin){
     h+="<div class='repa'><textarea class='reprp' data-id='"+r.id+"' placeholder='"+(done?"추가 답변·첨언을 적으면 기존 답변 아래에 이어서 남고, 문의한 사람에게 전달됩니다.":"답변을 적고 저장하면 처리 완료되고, 문의한 사람에게 전달됩니다.")+"'></textarea>"
       +"<button class='tbm repsave' data-id='"+r.id+"'>"+(done?"추가 답변 달기":"답변 저장")+"</button>"
-      +(r.question?"<button class='tbo repfaq' data-id='"+r.id+"'>FAQ 추가</button>":"")+"</div>";
+      +(r.question?"<button class='tbo repfaq' data-id='"+r.id+"'>FAQ 추가</button>":"")+"<button class='tbo repfix' data-id='"+r.id+"'>🔍 수정할 곳 찾기</button>"+"</div>";
   }
   return h+"</div></div>";
 }
@@ -3943,13 +3945,14 @@ async function rNoticeView(id){
   var cs=c.data||[];
   var h="<button class='tbo' id='ntBack' style='margin-bottom:10px'>← 목록</button><div class='card2 ntview'>"
     +"<div class='ntvt'>"+esc(x.title)+"</div><div class='ntm' style='margin-bottom:12px'>"+esc(ntWho(x))+" · "+esc(fmtDT(x.created_at))+"</div>"
-    +"<div class='ntvb'>"+(x.body?esc(x.body):"<span class='mut'>(내용 없음)</span>")+"</div>";
+    +"<div class='ntvb'>"+(x.body?esc(x.body):"<span class='mut'>(내용 없음)</span>")+"</div><div id='ntFilesView'></div>";
   if(hq)h+="<div class='ntadm'><button class='eb' id='ntRead'>👀 읽음 현황</button>"+(SESS.role==="admin"||x.author_login===SESS.id?"<button class='eb dl' id='ntDel'>🗑️ 공지 삭제</button>":"")+"<div id='ntReadBox'></div></div>";
   h+="</div><div class='card2'><div class='asect'>💬 댓글 "+cs.length+"</div>"
     +(cs.length?cs.map(function(m){var mine=m.user_id===SESS.uid||SESS.role==="admin";
       return "<div class='ntcm'><div class='ntm'><b style='color:#22211e'>"+esc(whoLabel(m.login_id,m.name))+"</b> · "+esc(fmtDT(m.at))+(mine?" <button class='eb ntcd' data-id='"+m.id+"'>삭제</button>":"")+"</div><div class='ntcb'>"+esc(m.body)+"</div></div>";}).join(""):"<div class='mut' style='margin-bottom:8px'>첫 댓글을 남겨 보세요.</div>")
     +"<div class='ntcf'><textarea id='ntCm' placeholder='댓글 (궁금한 점, 확인 내용 등)' maxlength='1000'></textarea><button class='tbm' id='ntCmGo'>등록</button></div></div>";
   box.innerHTML=h;window.scrollTo(0,0);
+  renderNoticeFiles(el("ntFilesView"),x.files);
   el("ntBack").addEventListener("click",function(){NT_VIEW=null;rNoticeTab();});
   el("ntCmGo").addEventListener("click",async function(){
     var v=el("ntCm").value.trim();if(!v){uiAlert("댓글을 입력해 주세요.");return;}
@@ -3971,6 +3974,7 @@ async function rNoticeView(id){
   var db=el("ntDel");if(db)db.addEventListener("click",async function(){
     if(!(await uiConfirm("이 공지를 삭제할까요? 댓글도 함께 지워집니다.")))return;
     try{await rpc("delete_notice",{p_id:id});}catch(e){uiAlert(errMsg(e));return;}
+    try{var nps=(x.files||[]).map(function(f){return f.path;});if(nps.length)await SB.storage.from(BUCKET).remove(nps);}catch(e){}
     NT_VIEW=null;toast("공지를 삭제했어요.");rNoticeTab();updateBadges();});
 }
 /* 공지 탭을 다시 누르면 목록으로 */
@@ -4670,6 +4674,181 @@ function handleKbFile(file){
       if(conEl&&!conEl.value.trim())conEl.value=e.target.result.substring(0,100000);
     };
     reader.readAsText(file,"utf-8");
+  }
+}
+
+/* ══════════════════════════════════════════════════════════
+   v9: 오류 제보 → 수정할 곳 찾기 · 공지 사진/파일 첨부
+   ══════════════════════════════════════════════════════════ */
+var FIX_CUR=null;
+function fixCloseAll(){document.querySelectorAll(".fixov").forEach(function(o){o.remove();});}
+function fixMark(cur,find){
+  if(!find||cur.indexOf(find)===-1)return esc(cur);
+  var i=cur.indexOf(find);
+  return esc(cur.slice(0,i))+"<mark style='background:#fde8e6;color:#a8321f;text-decoration:line-through'>"+esc(find)+"</mark>"+esc(cur.slice(i+find.length));
+}
+function fixResolve(f){
+  if(f.type==="faq"){
+    var i=(APP.faqs[f.i]&&APP.faqs[f.i].q===f.q)?f.i:(APP.faqs||[]).findIndex(function(x){return x&&x.q===f.q;});
+    return i>=0?{obj:APP.faqs[i],go:function(){openFaq(i);}}:null;
+  }
+  if(f.type==="branch"){
+    var bi=(APP.branches||[]).findIndex(function(b){return b.name===f.branch;});if(bi<0)return null;
+    var its=APP.branches[bi].items||[],ii=(its[f.ii]&&its[f.ii].title===f.title)?f.ii:its.findIndex(function(x){return x&&x.title===f.title;});
+    return ii>=0?{obj:its[ii],go:function(){openBranchItem(bi,ii);}}:null;
+  }
+  if(f.type==="kb"){
+    var ki=(APP.kb[f.i]&&APP.kb[f.i].title===f.title)?f.i:(APP.kb||[]).findIndex(function(x){return x&&x.title===f.title;});
+    return ki>=0?{obj:APP.kb[ki],go:function(){openKb(ki);}}:null;
+  }
+  return null;
+}
+function fixNoteReply(rid,line){
+  var t=document.querySelector(".reprp[data-id='"+rid+"']");if(!t)return;
+  t.value=(t.value.trim()?t.value.trim()+"\n":"")+line;
+}
+async function openFixLocate(rid){
+  if(!isHQ())return;
+  fixCloseAll();
+  var ov=document.createElement("div");ov.className="ov on fixov";
+  ov.innerHTML="<div class='md' style='max-width:680px'><h3>🔍 수정할 곳 찾기</h3><div class='fixbody'><div class='mut'>제보 내용과 관련된 위키 항목을 찾고 있어요… (10~20초)</div></div><div class='mbtns'><button class='bcancel fixx'>닫기</button></div></div>";
+  document.body.appendChild(ov);
+  ov.querySelector(".fixx").addEventListener("click",fixCloseAll);
+  ov.addEventListener("click",function(e){if(e.target===ov)fixCloseAll();});
+  var r=await api("fix_locate",{id:+rid});
+  var body=ov.querySelector(".fixbody");if(!body)return;
+  if(!r||!r.ok){body.innerHTML="<div class='mut'>"+esc((r&&r.error)||"찾지 못했어요.")+"</div>";return;}
+  FIX_CUR={rid:rid,r:r};
+  var h="";
+  if(r.summary)h+="<div class='repq' style='margin-bottom:10px'>"+esc(r.summary)+"</div>";
+  if(r.ask)h+="<div class='mut' style='margin-bottom:10px'>⚠️ 확인할 점: "+esc(r.ask)+"</div>";
+  (r.fixes||[]).forEach(function(f,n){
+    h+="<div class='card2 fixc' data-n='"+n+"' style='margin-bottom:10px'>"
+      +"<div style='font-weight:700;margin-bottom:4px'>📍 "+esc(f.label)+(f.field==="q"||f.field==="title"?" <span class='mut'>(제목)</span>":"")+"</div>"
+      +(f.reason?"<div class='mut' style='margin-bottom:6px'>"+esc(f.reason)+"</div>":"")
+      +"<div class='mut' style='font-size:12px'>지금 내용</div><div style='white-space:pre-line;font-size:13px;background:#f8f7f3;border-radius:8px;padding:8px;max-height:160px;overflow:auto;margin-bottom:6px'>"+fixMark(f.current||"",f.exact?f.find:"")+"</div>"
+      +"<div class='mut' style='font-size:12px'>"+(f.exact?"빨간 줄 부분을 이렇게 바꿔요 (고쳐 써도 돼요)":"제안 문구 (자동으로 넣을 위치를 못 찾았어요. 바로가기에서 직접 고쳐 주세요)")+"</div>"
+      +"<textarea class='fixta' rows='3' style='width:100%;box-sizing:border-box;font-family:inherit;font-size:13px;padding:8px;border-radius:8px;border:.5px solid rgba(0,0,0,.18)'>"+esc(f.replace||"")+"</textarea>"
+      +"<div style='display:flex;gap:6px;margin-top:6px;flex-wrap:wrap'><button class='tbo fixgo'>↗ 바로가기</button>"
+      +(f.exact?"<button class='tbm fixap'>✅ 적용하고 저장</button>":"")+"<span class='mut fixst' style='align-self:center'></span></div></div>";
+  });
+  if(r.new_faq){
+    var nf=r.new_faq;
+    h+="<div class='card2 fixnf' style='margin-bottom:10px'><div style='font-weight:700;margin-bottom:6px'>➕ 새 FAQ로 추가하는 게 좋아요</div>"
+      +"<div class='fd'><label>카테고리</label><select class='fixnc'>"+(APP.cats||[]).map(function(c){return "<option"+(c===nf.cat?" selected":"")+">"+esc(c)+"</option>";}).join("")+"</select></div>"
+      +"<div class='fd'><label>질문</label><input class='fixnq' type='text' style='width:100%' value='"+esc(nf.q)+"'></div>"
+      +"<div class='fd'><label>답변</label><textarea class='fixna' rows='4' style='width:100%'>"+esc(nf.a)+"</textarea></div>"
+      +"<button class='tbm fixnfgo'>✅ FAQ에 추가하고 저장</button> <span class='mut fixst'></span></div>";
+  }
+  if(!(r.fixes||[]).length&&!r.new_faq)h+="<div class='mut'>고칠 곳을 찾지 못했어요. 제보 내용을 확인한 뒤 직접 수정해 주세요.</div>";
+  h+="<div class='mut' style='font-size:12px;margin-top:6px'>적용하면 위키에 바로 저장되고, 이 문의의 답변 칸에 수정 내역이 자동으로 적혀요. 답변 저장은 따로 눌러 주세요.</div>";
+  body.innerHTML=h;
+  body.querySelectorAll(".fixc").forEach(function(card){
+    var f=r.fixes[+card.getAttribute("data-n")];
+    card.querySelector(".fixgo").addEventListener("click",function(){var t=fixResolve(f);if(!t){uiAlert("그 항목을 찾지 못했어요. 이미 지워졌거나 이름이 바뀐 것 같아요.");return;}fixCloseAll();t.go();});
+    var ap=card.querySelector(".fixap");if(ap)ap.addEventListener("click",function(){
+      var t=fixResolve(f),nv=card.querySelector(".fixta").value;
+      if(!t){uiAlert("그 항목을 찾지 못했어요.");return;}
+      var cur=String(t.obj[f.field]||"");
+      if(cur.indexOf(f.find)===-1){uiAlert("그 사이 내용이 바뀌어서 자동으로 고칠 수 없어요. 바로가기에서 직접 고쳐 주세요.");return;}
+      t.obj[f.field]=cur.replace(f.find,function(){return nv;});
+      if(f.type==="faq"){t.obj.updatedAt=new Date().toLocaleString("ko-KR");t.obj.updatedBy=SESS.name;t.obj.chk=new Date().toISOString();}
+      sv();
+      this.disabled=true;this.textContent="적용됨";card.querySelector(".fixst").textContent="저장했어요";
+      fixNoteReply(rid,"수정 완료: "+f.label);
+      toast("위키에 저장했어요.");
+    });
+  });
+  var nfb=body.querySelector(".fixnfgo");if(nfb)nfb.addEventListener("click",function(){
+    var box=body.querySelector(".fixnf"),c=box.querySelector(".fixnc").value,q=box.querySelector(".fixnq").value.trim(),a=box.querySelector(".fixna").value.trim();
+    if(!q||!a){uiAlert("질문과 답변을 모두 입력해 주세요.");return;}
+    if((APP.cats||[]).indexOf(c)===-1)APP.cats.push(c);
+    APP.faqs.push({cat:c,q:q,a:a,tag:"",updatedAt:new Date().toLocaleString("ko-KR"),updatedBy:SESS.name,chk:new Date().toISOString()});
+    sv();this.disabled=true;this.textContent="추가됨";box.querySelector(".fixst").textContent="저장했어요";
+    fixNoteReply(rid,"FAQ 추가: "+c+" > "+q);toast("FAQ에 추가했어요.");
+  });
+}
+document.addEventListener("click",function(e){
+  var b=e.target&&e.target.closest&&e.target.closest(".repfix");
+  if(b)openFixLocate(b.getAttribute("data-id"));
+});
+
+/* ── 공지 첨부 ── */
+var NT_FILES=[];
+function ntFmtSize(b){b=+b||0;return b>=1048576?(b/1048576).toFixed(1)+"MB":Math.max(1,Math.round(b/1024))+"KB";}
+function ntRenderPick(){
+  var box=el("ntFileList");if(!box)return;
+  box.innerHTML=NT_FILES.map(function(f,i){return "<span class='ntfp' style='display:inline-flex;align-items:center;gap:4px;background:#f0efe9;border-radius:14px;padding:3px 10px;margin:4px 4px 0 0;font-size:12.5px'>"+(/^image\//.test(f.type)?"🖼️ ":"📎 ")+esc(f.name)+" <span class='mut'>"+ntFmtSize(f.size)+"</span><button class='eb ntfx' data-i='"+i+"' style='padding:0 4px'>✕</button></span>";}).join("");
+  box.querySelectorAll(".ntfx").forEach(function(b){b.addEventListener("click",function(){NT_FILES.splice(+this.getAttribute("data-i"),1);ntRenderPick();});});
+}
+(function(){
+  var inp=el("ntFiles");if(!inp)return;
+  inp.addEventListener("change",function(){
+    var arr=Array.from(this.files||[]),big=arr.filter(function(f){return f.size>50*1024*1024;});
+    if(big.length)uiAlert("파일 하나당 50MB까지 올릴 수 있어요.\n"+big.map(function(f){return f.name;}).join("\n"));
+    NT_FILES=NT_FILES.concat(arr.filter(function(f){return f.size<=50*1024*1024;})).slice(0,10);
+    this.value="";ntRenderPick();
+  });
+})();
+function ntShrink(f){
+  return new Promise(function(res){
+    if(!/^image\/(jpeg|png|webp)$/.test(f.type)||f.size<500*1024){res(f);return;}
+    var img=new Image(),u=URL.createObjectURL(f);
+    img.onload=function(){
+      var s=Math.min(1,1920/Math.max(img.width,img.height)),c=document.createElement("canvas");
+      c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
+      var g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(u);
+      c.toBlob(function(b){if(!b||b.size>=f.size){res(f);return;}res(new File([b],f.name.replace(/\.(png|webp|jpe?g)$/i,"")+".jpg",{type:"image/jpeg"}));},"image/jpeg",0.85);
+    };
+    img.onerror=function(){URL.revokeObjectURL(u);res(f);};
+    img.src=u;
+  });
+}
+async function postNotice(){
+  var t=el("ntTitle").value.trim(),b=el("ntBody").value.trim();
+  if(!t){uiAlert("공지 제목을 입력해 주세요.");return;}
+  if(!(await uiConfirm("모든 직원에게 공지합니다."+(NT_FILES.length?"\n· 첨부 "+NT_FILES.length+"개도 함께 올라갑니다.":"")+"\n· 다음 접속 때 확인 창이 뜨고, 읽음 여부가 기록됩니다.\n· 휴대폰 번호가 등록된 직원에게는 알림톡도 갑니다.\n\n올릴까요?")))return;
+  var btn=el("ntPost");if(btn)btn.disabled=true;
+  var up=[],stat=el("ntFileList");
+  for(var i=0;i<NT_FILES.length;i++){
+    if(stat)stat.innerHTML="<span class='mut'>첨부 올리는 중… ("+(i+1)+"/"+NT_FILES.length+")</span>";
+    var f=await ntShrink(NT_FILES[i]);
+    var path="all/notice/"+Date.now()+"_"+Math.random().toString(36).slice(2,7)+"_"+safeName(f.name);
+    var r=await SB.storage.from(BUCKET).upload(path,f,{contentType:f.type||"application/octet-stream",upsert:false});
+    if(r.error){
+      if(up.length)try{await SB.storage.from(BUCKET).remove(up.map(function(x){return x.path;}));}catch(e){}
+      if(btn)btn.disabled=false;ntRenderPick();uiAlert("첨부를 올리지 못했어요: "+f.name+"\n("+r.error.message+")");return;
+    }
+    up.push({path:path,name:f.name,size:f.size,image:/^image\//.test(f.type)});
+  }
+  var id;
+  try{id=await rpc("create_notice",{p_title:t,p_body:b,p_files:up});}
+  catch(e){
+    if(up.length)try{await SB.storage.from(BUCKET).remove(up.map(function(x){return x.path;}));}catch(e2){}
+    if(btn)btn.disabled=false;ntRenderPick();uiAlert(errMsg(e));return;
+  }
+  if(btn)btn.disabled=false;
+  notify("notice",id);
+  NT_FILES=[];ntRenderPick();
+  el("ntTitle").value="";el("ntBody").value="";toast("공지를 올렸어요.");rNotices();
+}
+async function renderNoticeFiles(box,files){
+  if(!box)return;
+  files=Array.isArray(files)?files:[];
+  if(!files.length){box.innerHTML="";return;}
+  var imgs=files.filter(function(f){return f.image;}),docs=files.filter(function(f){return !f.image;});
+  box.innerHTML=(imgs.length?"<div class='ntimgs' style='display:flex;flex-direction:column;gap:8px;margin-top:12px'>"+imgs.map(function(f,i){return "<img data-i='"+i+"' alt='"+esc(f.name)+"' style='max-width:100%;border-radius:10px;border:.5px solid rgba(0,0,0,.1);cursor:zoom-in;background:#f0efe9;min-height:60px'>";}).join("")+"</div>":"")
+    +(docs.length?"<div style='margin-top:10px'>"+docs.map(function(f,i){return "<button class='tbo ntdl' data-i='"+i+"' style='margin:4px 6px 0 0'>📎 "+esc(f.name)+" <span class='mut'>"+ntFmtSize(f.size)+"</span></button>";}).join("")+"</div>":"");
+  box.querySelectorAll(".ntdl").forEach(function(b){b.addEventListener("click",function(){var f=docs[+this.getAttribute("data-i")];downloadStored(f.path,f.name);});});
+  var nodes=box.querySelectorAll(".ntimgs img");
+  for(var i=0;i<nodes.length;i++){
+    (function(node,f){
+      SB.storage.from(BUCKET).createSignedUrl(f.path,3600).then(function(r){
+        if(r.error||!r.data)return;node.src=r.data.signedUrl;
+        node.addEventListener("click",function(){window.open(r.data.signedUrl,"_blank","noopener");});
+      });
+    })(nodes[i],imgs[i]);
   }
 }
 
