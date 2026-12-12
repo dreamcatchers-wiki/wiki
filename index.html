@@ -1798,6 +1798,7 @@ async function rChanges(){
   if(!r.data.length){box.innerHTML="<div class='mut'>아직 수정 기록이 없습니다.</div>";return;}
   var more=r.data.length>CHG_LIMIT;r.data=r.data.slice(0,CHG_LIMIT);
   var adm=SESS.role==="admin";
+  if(!adm){if(SESS.canRevert===undefined){try{SESS.canRevert=!!(await rpc("can_revert",{}));}catch(e){SESS.canRevert=false;}}adm=SESS.canRevert;}
   var badge={create:"등록",update:"수정",delete:"삭제",restore:"복원"};
   box.innerHTML=r.data.map(function(c){
     return "<div class='chg'><div class='chgh'><b>"+esc(whoLabel(c.who_login,c.who_name))+"</b>"
