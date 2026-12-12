@@ -5229,5 +5229,36 @@ async function fillLogSel(){
   if(keep)sel.value=keep;
 }
 
+/* ══ v16: 관리 탭 — 자주 쓰는 순서로 배치 + 접어 두기 (제목 누르면 펼침) ══ */
+var ADM_ORDER=["admGaps","admLogs","admChanges","admNotice","admReview","admUsage","admCourse","admAssign","admPw","admKb","admBackup","admAcctLog","admUsers"];
+function admSetupFold(){
+  var wrap=document.querySelector("#ADMP .ac");if(!wrap||wrap.getAttribute("data-fold"))return;
+  wrap.setAttribute("data-fold","1");
+  ADM_ORDER.forEach(function(id){var e=el(id);if(e&&e.parentNode===wrap)wrap.appendChild(e);});
+  ADM_ORDER.forEach(function(id){
+    var sec=el(id);if(!sec)return;var h=sec.querySelector(".asect");if(!h||h.parentNode!==sec)return;
+    var body=document.createElement("div");body.className="asbody";
+    while(h.nextSibling)body.appendChild(h.nextSibling);
+    sec.appendChild(body);sec.classList.add("afold");
+    var ar=document.createElement("span");ar.className="afar";ar.textContent="▸";h.insertBefore(ar,h.firstChild);
+    h.addEventListener("click",function(e){if(e.target.closest("button,select,input,a,label"))return;admToggle(id);});
+  });
+}
+function admToggle(id,open){
+  var sec=el(id);if(!sec||!sec.classList.contains("afold"))return;
+  var on=open===undefined?!sec.classList.contains("aopen"):!!open;
+  sec.classList.toggle("aopen",on);var ar=sec.querySelector(".afar");if(ar)ar.textContent=on?"▾":"▸";
+}
+(function(){
+  var st=document.createElement("style");
+  st.textContent=".asec.afold>.asect{cursor:pointer;margin-bottom:0;user-select:none}.asec.afold>.asbody{display:none;margin-top:14px}.asec.afold.aopen>.asbody{display:block}.afar{color:#8a877f;font-size:12px;width:12px}";
+  document.head.appendChild(st);
+  admSetupFold();
+  document.addEventListener("click",function(e){
+    if(!e.target||!e.target.closest)return;
+    if(e.target.closest("#ntWriteBtn,.chgnt"))admToggle("admNotice",true);
+  },true);
+})();
+
 </script>
 </body></html>
