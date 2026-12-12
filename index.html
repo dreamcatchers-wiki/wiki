@@ -540,8 +540,9 @@ button.fdl{border:none;cursor:pointer;font-family:inherit}
 </div></div><div id="ATTP" style="display:none"><div class="ct">
 <div class="card2" id="attFormSec"><div class="asect">🕒 근태 신청 <span class="mut">상생운영팀장 결재 후 확정돼요</span></div>
 <div class="lvform">
-<div class="fd"><label>종류</label><select id="attKind"><optgroup label="근무 줄어듦 (급여 차감)"><option>늦게 출근</option><option>일찍 퇴근</option><option>무급휴무</option></optgroup><optgroup label="근무 늘어남 (급여 추가)"><option>일찍 출근</option><option>늦게 퇴근</option></optgroup></select></div>
-<div class="fd" id="attTimeWrap"><label>시간 (30분 단위)</label><select id="attMin">
+<div class="fd"><label>종류</label><select id="attKind"><option value="연장근무">연장근무 (정해진 시간보다 더 일함 · 급여 추가)</option><option value="단축근무">단축근무 (정해진 시간보다 덜 일함 · 급여 차감)</option><option value="무급휴가">무급휴가 (하루 쉼 · 그날 급여 없음)</option></select></div>
+<div class="fd" id="attWorkWrap"><label>실제 근무한 시간</label><div style="display:flex;gap:6px;align-items:center"><input id="attFrom" type="time" step="1800"/><span>~</span><input id="attTo" type="time" step="1800"/></div></div>
+<div class="fd" id="attTimeWrap"><label id="attMinLbl">추가되는 시간 (30분 단위)</label><select id="attMin">
 <option value="30">30분</option><option value="60">1시간</option><option value="90">1시간 30분</option><option value="120">2시간</option><option value="150">2시간 30분</option><option value="180">3시간</option><option value="210">3시간 30분</option><option value="240">4시간</option><option value="270">4시간 30분</option><option value="300">5시간</option><option value="330">5시간 30분</option><option value="360">6시간</option><option value="390">6시간 30분</option><option value="420">7시간</option><option value="450">7시간 30분</option><option value="480">8시간</option>
 </select></div>
 <div class="fd" style="flex:1 1 100%"><label>날짜 (여러 날은 "+ 날짜 추가")</label>
@@ -549,7 +550,7 @@ button.fdl{border:none;cursor:pointer;font-family:inherit}
 <button class="tbo" id="attAddPeriod" style="margin-top:6px;font-size:12px;padding:6px 12px">+ 날짜 추가</button>
 <div class="lvcalc" id="attCalc"></div></div>
 </div>
-<div class="fd"><input id="attReason" placeholder="사유 (예: 병원 진료, 고객 응대로 연장)" type="text"/></div>
+<div class="fd"><input id="attReason" placeholder="사유 (예: 고객 응대로 30분 연장, 병원 진료로 1시간 단축)" type="text"/></div>
 <button class="tbm" id="attApply">신청하기</button>
 <div class="mut" id="attHint" style="margin-top:6px"></div>
 <div class="mut" style="margin-top:4px">지난 날짜도 신청할 수 있어요 (최근 4개월). 결재 전에는 "철회"로 취소할 수 있어요.</div></div>
@@ -3982,15 +3983,17 @@ async function rNoticeView(id){
 (function(){var t=el("tnotice");if(t)t.addEventListener("click",function(){NT_VIEW=null;},true);})();
 
 /* ══════════════════════════════════════════════════════════
-   v7: 근태 신청 (지점 매니저) — 무급휴무 · 늦게 출근 · 일찍 퇴근 · 일찍 출근 · 늦게 퇴근
+   v13: 근태 신청 (지점 매니저) — 연장근무 · 단축근무 · 무급휴가 + 실제 근무시간
        30분 단위 · 대표 결재 · 월별 현황 · 급여정산용 엑셀
    ══════════════════════════════════════════════════════════ */
-var ATT_OK=false,ATT_MONTH=null,ATT_KINDS=["무급휴무","늦게 출근","일찍 퇴근","일찍 출근","늦게 퇴근"],ATT_MINUS=["늦게 출근","일찍 퇴근"],ATT_PLUS=["일찍 출근","늦게 퇴근"];
+var ATT_OK=false,ATT_MONTH=null,ATT_KINDS=["연장근무","단축근무","무급휴가"],ATT_MINUS=["단축근무"],ATT_PLUS=["연장근무"];
 function attMonthNow(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2);}
 function attMin(m){m=+m||0;if(!m)return "종일";var h=Math.floor(m/60),r=m%60;return (h?h+"시간":"")+(r?(h?" ":"")+r+"분":"");}
 function attHours(m){return Math.round((+m||0)/60*10)/10;}
 function attDay(d){d=String(d).slice(0,10);var x=new Date(d+"T00:00:00");return (x.getMonth()+1)+"/"+x.getDate()+"("+"일월화수목금토"[x.getDay()]+")";}
-function attKindCls(k){return {"무급휴무":"ak-off","일찍 퇴근":"ak-early","늦게 출근":"ak-late","일찍 출근":"ak-over","늦게 퇴근":"ak-over"}[k]||"";}
+function attKindCls(k){return {"무급휴가":"ak-off","단축근무":"ak-early","연장근무":"ak-over"}[k]||"";}
+function attHM(t){return t?String(t).slice(0,5):"";}
+function attWork(x){return x.work_from&&x.work_to?"근무 "+attHM(x.work_from)+"~"+attHM(x.work_to):"";}
 function attMonthRange(ym){var y=+ym.slice(0,4),m=+ym.slice(5,7);var last=new Date(y,m,0).getDate();return [ym+"-01",ym+"-"+("0"+last).slice(-2)];}
 function attShift(ym,n){var y=+ym.slice(0,4),m=+ym.slice(5,7)-1+n;var d=new Date(y,m,1);return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2);}
 
@@ -4008,9 +4011,10 @@ function attBindRow(row){
   x.addEventListener("click",function(){if(attRows().length>1)row.remove();else{s.value="";e.value="";}attPreview();});
 }
 function attKindUI(){
-  var k=el("attKind").value,off=k==="무급휴무";
-  el("attTimeWrap").style.display=off?"none":"";
-  el("attHint").textContent={"무급휴무":"하루 단위로 쉬는 날이에요. 기간을 넣으면 그 사이 날짜가 모두 들어가요. (무급)","늦게 출근":"정해진 출근 시간보다 늦게 온 시간 (급여 차감)","일찍 퇴근":"정해진 퇴근 시간보다 일찍 나간 시간 (급여 차감)","일찍 출근":"정해진 출근 시간보다 일찍 와서 일한 시간 (급여 추가)","늦게 퇴근":"정해진 퇴근 시간보다 늦게까지 일한 시간 (급여 추가)"}[k];
+  var k=el("attKind").value,off=k==="무급휴가";
+  el("attTimeWrap").style.display=off?"none":"";el("attWorkWrap").style.display=off?"none":"";
+  el("attMinLbl").textContent=k==="연장근무"?"추가되는 시간 (30분 단위)":"차감되는 시간 (30분 단위)";
+  el("attHint").textContent={"무급휴가":"하루 단위로 쉬는 날이에요. 그날은 급여에서 빠져요. 기간을 넣으면 그 사이 날짜가 모두 들어가요.","연장근무":"그날 실제로 일한 시간(몇 시~몇 시)과 더 일한 시간을 적어 주세요. 더 일한 시간만큼 급여에 추가돼요.","단축근무":"그날 실제로 일한 시간(몇 시~몇 시)과 덜 일한 시간을 적어 주세요. 덜 일한 시간만큼 급여에서 차감돼요."}[k];
   attPreview();
 }
 function attDates(){
@@ -4023,22 +4027,25 @@ function attDates(){
 function attPreview(){
   var box=el("attCalc");if(!box)return;var ds=attDates(),k=el("attKind").value,m=+el("attMin").value;
   if(!ds.length){box.innerHTML="";return;}
-  box.innerHTML=k==="무급휴무"?"무급휴무 <b>"+ds.length+"일</b>: "+esc(ds.map(attDay).join(", "))
+  box.innerHTML=k==="무급휴가"?"무급휴가 <b>"+ds.length+"일</b>: "+esc(ds.map(attDay).join(", "))
     :k+" <b>"+attMin(m)+"</b> × "+ds.length+"일"+(ds.length>1?" (합계 "+attMin(m*ds.length)+")":"")+": "+esc(ds.map(attDay).join(", "));
 }
 async function attApply(){
-  var k=el("attKind").value,ds=attDates(),m=k==="무급휴무"?null:+el("attMin").value,why=el("attReason").value.trim();
+  var k=el("attKind").value,ds=attDates(),m=k==="무급휴가"?null:+el("attMin").value,why=el("attReason").value.trim();
+  var wf=el("attFrom").value||null,wt=el("attTo").value||null;
   if(!ds.length){uiAlert("날짜를 선택해 주세요.");return;}
+  if(k!=="무급휴가"){if(!wf||!wt){uiAlert("그날 실제로 근무한 시간(몇 시~몇 시)을 적어 주세요.");return;}if(wt<=wf){uiAlert("근무 끝난 시간이 시작 시간보다 늦어야 해요.");return;}}
+  if(k==="무급휴가"){wf=null;wt=null;}
   if(ds.length>31){uiAlert("한 번에 31일까지 신청할 수 있어요.");return;}
   var btn=el("attApply");btn.disabled=true;var ids;
-  try{ids=await rpc("attend_apply",{p_kind:k,p_dates:ds,p_minutes:m,p_reason:why});}
+  try{ids=await rpc("attend_apply",{p_kind:k,p_dates:ds,p_minutes:m,p_reason:why,p_from:wf,p_to:wt});}
   catch(e){btn.disabled=false;var s=String(e&&e.message||e);
-    uiAlert(s.indexOf("OVERLAP")!==-1?"이미 같은 날짜에 신청한 내역이 있어요. 내역을 확인해 주세요.":s.indexOf("BAD_RANGE")!==-1?"4개월 이전 날짜는 신청할 수 없어요.":errMsg(e));return;}
+    uiAlert(s.indexOf("OVERLAP")!==-1?"이미 같은 날짜에 신청한 내역이 있어요. 내역을 확인해 주세요.":s.indexOf("BAD_RANGE")!==-1?"4개월 이전 날짜는 신청할 수 없어요.":s.indexOf("BAD_TIME")!==-1?"근무 시간을 다시 확인해 주세요.":errMsg(e));return;}
   btn.disabled=false;
   api("notify",{event:"attend_request",id:ids[0],ids:ids}).catch(function(){});
-  el("attReason").value="";attRows().forEach(function(r,i){if(i)r.remove();else{r.querySelector(".lvps").value="";r.querySelector(".lvpe").value="";}});attPreview();
+  el("attReason").value="";el("attFrom").value="";el("attTo").value="";attRows().forEach(function(r,i){if(i)r.remove();else{r.querySelector(".lvps").value="";r.querySelector(".lvpe").value="";}});attPreview();
   ATT_MONTH=ds[0].slice(0,7);
-  uiAlert("✅ 근태를 신청했습니다"+(ids.length>1?" ("+ids.length+"일)":"")+".\n대표님이 승인하면 알려드려요.");rAttend();
+  uiAlert("✅ 근태를 신청했습니다"+(ids.length>1?" ("+ids.length+"일)":"")+".\n상생운영팀장이 결재하면 알려드려요.");rAttend();
 }
 
 /* ── 화면 ── */
@@ -4067,16 +4074,16 @@ async function rAttend(){
 }
 function attSummary(rows,label){
   var s={};ATT_KINDS.forEach(function(k){s[k]=0;});
-  rows.forEach(function(x){if(!(x.kind in s))return;s[x.kind]+=x.kind==="무급휴무"?1:(+x.minutes||0);});
+  rows.forEach(function(x){if(!(x.kind in s))return;s[x.kind]+=x.kind==="무급휴가"?1:(+x.minutes||0);});
   return "<div class='attsum'><span class='mut'>"+label+"</span>"+ATT_KINDS.map(function(k){var v=s[k];
-    return "<span class='attchip "+attKindCls(k)+"'>"+k+" <b>"+(k==="무급휴무"?v+"일":attMin(v).replace("종일","0"))+"</b></span>";}).join("")+"</div>";
+    return "<span class='attchip "+attKindCls(k)+"'>"+k+" <b>"+(k==="무급휴가"?v+"일":attMin(v).replace("종일","0"))+"</b></span>";}).join("")+"</div>";
 }
 function attRowHtml(x,admin){
   var st={"대기":"p-new","승인":"p-done","반려":"p-rej","취소":"p-cx"}[x.status]||"";
   return "<div class='attrow'><span class='pill "+st+"'>"+esc(x.status)+"</span>"
     +(admin?"<input type='checkbox' class='attck' value='"+x.id+"' data-u='"+x.user_id+"' data-k='"+esc(x.kind)+"'"+(x.status==="대기"?"":" disabled")+">":"")
     +"<b class='attd'>"+attDay(x.work_date)+"</b><span class='attk "+attKindCls(x.kind)+"'>"+esc(x.kind)+"</span>"
-    +"<span class='attm'>"+(x.kind==="무급휴무"?"종일":attMin(x.minutes))+"</span>"
+    +"<span class='attm'>"+(x.kind==="무급휴가"?"종일":(x.kind==="연장근무"?"+":"−")+attMin(x.minutes))+"</span>"+(attWork(x)?"<span class='mut'>"+attWork(x)+"</span>":"")
     +(admin?"<span class='mut'>"+esc(whoLabel(x.login_id,x.name))+"</span>":"")
     +(x.reason?"<span class='mut attr'>"+esc(x.reason)+"</span>":"")
     +(x.note&&x.status!=="대기"?"<span class='mut attr'>메모: "+esc(x.note)+"</span>":"")
@@ -4105,14 +4112,14 @@ async function rAttendAdmin(rg){
   h+=P.length?"<div class='attbulk'><label><input type='checkbox' id='attAll'> 전체 선택</label><button class='tbm' id='attOkSel'>선택 승인</button></div>"+P.map(function(x){return attRowHtml(x,true);}).join(""):"<div class='mut' style='margin-bottom:10px'>결재할 근태 신청이 없어요.</div>";
   // 월별 현황 (직원별)
   var by={};
-  ppl.filter(function(p){return p.eligible;}).forEach(function(p){by[p.id]={p:p,off:0,early:0,late:0,over:0,leave:0,items:[]};});
+  ppl.filter(function(p){return p.eligible;}).forEach(function(p){by[p.id]={p:p,off:0,early:0,late:0,ein:0,over:0,leave:0,items:[]};});
   M.forEach(function(x){var b=by[x.user_id]||(by[x.user_id]={p:{id:x.user_id,login_id:x.login_id,name:x.name},off:0,early:0,late:0,ein:0,over:0,leave:0,items:[]});
     b.items.push(x);if(x.status!=="승인")return;
-    if(x.kind==="무급휴무")b.off++;else if(x.kind==="일찍 퇴근")b.early+=x.minutes;else if(x.kind==="늦게 출근")b.late+=x.minutes;else if(x.kind==="일찍 출근")b.ein+=x.minutes;else if(x.kind==="늦게 퇴근")b.over+=x.minutes;});
+    if(x.kind==="무급휴가")b.off++;else if(x.kind==="단축근무")b.early+=x.minutes;else if(x.kind==="연장근무")b.over+=x.minutes;});
   L.forEach(function(x){if(by[x.user_id]){by[x.user_id].leave+=+x.days;by[x.user_id].items.push({leave:1,work_date:String(x.start_date).slice(0,10),kind:x.kind,days:x.days,end:String(x.end_date).slice(0,10)});}});
   var list=Object.keys(by).map(function(k){return by[k];});
   h+="<div class='asect' style='margin-top:18px'>📅 월별 근태 현황 <span class='mut'>승인된 것만 합계</span></div>"
-    +"<div class='tblw'><table class='tbl attt'><tr><th>직원</th><th>무급휴무</th><th>차감 시간<br><span class='mut'>늦게 출근·일찍 퇴근</span></th><th>추가 시간<br><span class='mut'>일찍 출근·늦게 퇴근</span></th><th>연차</th></tr>"
+    +"<div class='tblw'><table class='tbl attt'><tr><th>직원</th><th>무급휴가</th><th>단축근무<br><span class='mut'>급여 차감</span></th><th>연장근무<br><span class='mut'>급여 추가</span></th><th>연차</th></tr>"
     +list.map(function(b,i){return "<tr class='attpr' data-i='"+i+"'><td style='white-space:normal'><b>"+esc(b.p.login_id?whoLabel(b.p.login_id,b.p.name):b.p.name)+"</b> <span class='mut'>▾</span></td><td>"+(b.off?b.off+"일":"-")+"</td><td>"+((b.late+b.early)?"−"+attMin(b.late+b.early):"-")+"</td><td>"+((b.ein+b.over)?"+"+attMin(b.ein+b.over):"-")+"</td><td>"+(b.leave?b.leave+"일":"-")+"</td></tr>"
       +"<tr class='attdt' data-i='"+i+"' style='display:none'><td colspan='5' style='white-space:normal'>"+(b.items.length?b.items.sort(function(a,c){return String(a.work_date)<String(c.work_date)?-1:1;}).map(function(x){
         return x.leave?"<div class='mut'>🌴 "+attDay(x.work_date)+(x.end!==x.work_date?" ~ "+attDay(x.end):"")+" "+esc(x.kind)+" "+x.days+"일</div>":attRowHtml(x,true);}).join(""):"<span class='mut'>이 달 내역 없음</span>")+"</td></tr>";}).join("")
@@ -4145,10 +4152,10 @@ async function rAttendAdmin(rg){
 }
 function attCsv(list){
   function q(v){v=String(v==null?"":v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
-  var lines=[["직원","아이디","소속","무급휴무(일)","늦게 출근(시간)","일찍 퇴근(시간)","차감 합계(시간)","일찍 출근(시간)","늦게 퇴근(시간)","추가 합계(시간)","연차(일)","승인된 상세 내역"].join(",")];
+  var lines=[["직원","아이디","소속","무급휴가(일)","단축근무(시간, 차감)","연장근무(시간, 추가)","연차(일)","승인된 상세 내역"].join(",")];
   list.forEach(function(b){
-    var det=b.items.filter(function(x){return x.leave||x.status==="승인";}).map(function(x){return x.leave?String(x.work_date).slice(0,10)+" 연차 "+x.days+"일":String(x.work_date).slice(0,10)+" "+x.kind+(x.kind==="무급휴무"?"":" "+attMin(x.minutes));}).join(" / ");
-    var p=b.p;lines.push([p.name,p.login_id,[p.dept,p.title].filter(Boolean).join(" "),b.off,attHours(b.late),attHours(b.early),attHours(b.late+b.early),attHours(b.ein),attHours(b.over),attHours(b.ein+b.over),b.leave,det].map(q).join(","));
+    var det=b.items.filter(function(x){return x.leave||x.status==="승인";}).map(function(x){return x.leave?String(x.work_date).slice(0,10)+" 연차 "+x.days+"일":String(x.work_date).slice(0,10)+" "+x.kind+(x.kind==="무급휴가"?"":" "+attMin(x.minutes)+(attWork(x)?" ("+attWork(x)+")":""));}).join(" / ");
+    var p=b.p;lines.push([p.name,p.login_id,[p.dept,p.title].filter(Boolean).join(" "),b.off,attHours(b.late+b.early),attHours(b.ein+b.over),b.leave,det].map(q).join(","));
   });
   downloadText("근태현황_"+ATT_MONTH+".csv","﻿"+lines.join("\n"),"text/csv;charset=utf-8");
 }
