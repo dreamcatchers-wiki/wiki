@@ -2485,7 +2485,11 @@ function renderStepBody(i){
       });
       var total=QUIZ.items.length,pass=sc>=Math.ceil(total*2/3);
       this.outerHTML="<div class='qzres'>"+sc+" / "+total+" 정답 · "+(pass?"통과! 완료로 기록했어요 🎉":"조금 더 읽고 다시 도전해 보세요")+"</div>";
-      if(pass){try{await rpc("complete_step",{p_step:s.id,p_score:sc});}catch(e){}setTimeout(rCourse,1500);}
+      try{await rpc("save_quiz_attempt",{p_step:s.id,p_cat:s.ref||"",p_score:sc,p_total:total,p_detail:QUIZ.items.map(function(q,qi){var c=qz.querySelector("input[name='qz"+qi+"']:checked");return {q:q.q,options:q.options,answer:q.answer,chosen:c?+c.value:null,explain:q.explain||""};})});}catch(e){}
+      if(pass){try{await rpc("complete_step",{p_step:s.id,p_score:sc});}catch(e){}}
+      var nb=document.createElement("button");nb.className="tbo";nb.style.marginTop="6px";nb.textContent="확인했어요 · 목록으로";nb.addEventListener("click",function(){rCourse();});qz.appendChild(nb);
+      var nt=document.createElement("div");nt.className="mut";nt.style.marginTop="4px";nt.textContent="채점 결과는 아래 '📝 내 퀴즈 기록'에 남아요.";qz.appendChild(nt);
+      try{rQuizLog();}catch(e){}
     });
   });
 }
@@ -3457,7 +3461,11 @@ function renderStepBody(i){
       });
       var total=QUIZ.items.length,pass=sc>=Math.ceil(total*2/3);
       this.outerHTML="<div class='qzres'>"+sc+" / "+total+" 정답 · "+(pass?"통과! 완료로 기록했어요 🎉":"조금 더 읽고 다시 도전해 보세요")+"</div>";
-      if(pass){try{await rpc("complete_step",{p_step:s.id,p_score:sc});}catch(e){}setTimeout(rCourse,1500);}
+      try{await rpc("save_quiz_attempt",{p_step:s.id,p_cat:s.ref||"",p_score:sc,p_total:total,p_detail:QUIZ.items.map(function(q,qi){var c=qz.querySelector("input[name='qz"+qi+"']:checked");return {q:q.q,options:q.options,answer:q.answer,chosen:c?+c.value:null,explain:q.explain||""};})});}catch(e){}
+      if(pass){try{await rpc("complete_step",{p_step:s.id,p_score:sc});}catch(e){}}
+      var nb=document.createElement("button");nb.className="tbo";nb.style.marginTop="6px";nb.textContent="확인했어요 · 목록으로";nb.addEventListener("click",function(){rCourse();});qz.appendChild(nb);
+      var nt=document.createElement("div");nt.className="mut";nt.style.marginTop="4px";nt.textContent="채점 결과는 아래 '📝 내 퀴즈 기록'에 남아요.";qz.appendChild(nt);
+      try{rQuizLog();}catch(e){}
     });
   });
 }
@@ -5259,6 +5267,58 @@ function admToggle(id,open){
     if(e.target.closest("#ntWriteBtn,.chgnt"))admToggle("admNotice",true);
   },true);
 })();
+
+/* ══ v17: 신입교육 퀴즈 풀이 기록 (본인: 신입교육 탭 / 본사: 관리 탭 신입 교육 진행 현황) ══ */
+function qzStepTitle(id){try{var st=courseSteps().find(function(x){return x.id===id;});return st?st.title:"";}catch(e){return "";}}
+function qzDetailHtml(a){
+  return (a.detail||[]).map(function(d,i){
+    var ok=d.chosen===d.answer;
+    return "<div class='qzlq'><b>"+(i+1)+". "+esc(d.q)+"</b> "+(ok?"<span class='ok'>정답</span>":"<span class='no'>오답</span>")
+      +(d.options||[]).map(function(o,oi){var mk=oi===d.answer?"✔ ":(oi===d.chosen?"✖ ":"· ");var st=oi===d.answer?"color:#1a7a4e;font-weight:600":(oi===d.chosen?"color:#c0392b":"color:#6b6862");
+        return "<div style='"+st+";margin-left:10px'>"+mk+esc(o)+(oi===d.chosen?" <span class='mut'>(선택)</span>":"")+"</div>";}).join("")
+      +(d.chosen==null?"<div class='mut' style='margin-left:10px'>선택 안 함</div>":"")
+      +(d.explain?"<div class='mut' style='margin-left:10px'>해설: "+esc(d.explain)+"</div>":"")+"</div>";
+  }).join("");
+}
+function qzRowsHtml(list,showWho){
+  if(!list.length)return "<div class='mut'>아직 퀴즈 기록이 없어요.</div>";
+  return list.map(function(a){
+    return "<div class='qzl'><div class='qzlh' style='cursor:pointer;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:.5px solid rgba(0,0,0,.08)'>"
+      +"<span class='mut'>"+esc(fmtDT(a.at))+"</span>"+(showWho?"<b>"+esc(whoLabel(a.login_id,a.name))+"</b>":"")
+      +"<span>"+esc(qzStepTitle(a.step_id)||a.category||"퀴즈")+"</span>"
+      +"<span class='pill "+(a.passed?"p-done":"p-rej")+"'>"+a.score+" / "+a.total+(a.passed?" 통과":" 미통과")+"</span><span class='mut' style='margin-left:auto'>▾ 문제 보기</span></div>"
+      +"<div class='qzlb' style='display:none;padding:8px 0 12px'>"+qzDetailHtml(a)+"</div></div>";
+  }).join("");
+}
+function qzBind(box){box.querySelectorAll(".qzlh").forEach(function(h){h.addEventListener("click",function(){var b=this.nextElementSibling;b.style.display=b.style.display==="none"?"":"none";});});}
+async function rQuizLog(){
+  if(!SESS||!SB)return;
+  var wrap=document.querySelector("#COURSEP .ct");if(!wrap)return;
+  var card=el("quizLogCard");
+  if(!card){card=document.createElement("div");card.className="card2";card.id="quizLogCard";card.innerHTML="<div class='asect'>📝 내 퀴즈 기록</div><div id='quizLogMine'></div>";var bar=el("courseBar");var c1=bar&&bar.closest(".card2");if(c1&&c1.nextSibling)wrap.insertBefore(card,c1.nextSibling);else wrap.appendChild(card);}
+  var r=await SB.from("quiz_attempts").select("*").eq("user_id",SESS.uid).order("at",{ascending:false}).limit(30);
+  var box=el("quizLogMine");if(!box)return;
+  if(r.error){box.innerHTML="<div class='mut'>기록을 불러오지 못했어요.</div>";return;}
+  box.innerHTML=qzRowsHtml(r.data||[],false);qzBind(box);
+}
+async function rQuizLogAll(){
+  if(!isHQ())return;
+  var host=el("courseStatus");if(!host)return;
+  var box=el("quizLogAll");
+  if(!box){var w=document.createElement("div");w.style.marginTop="16px";w.innerHTML="<div class='asect' style='font-size:13px'>📝 퀴즈 풀이 기록 <select id='quizLogWho'><option value=''>전체 직원</option></select></div><div id='quizLogAll'></div>";host.parentNode.insertBefore(w,host.nextSibling);box=el("quizLogAll");
+    el("quizLogWho").addEventListener("change",rQuizLogAll);}
+  await freshPeople();
+  var sel=el("quizLogWho"),keep=sel.value;
+  sel.innerHTML="<option value=''>전체 직원</option>"+Object.keys(PEOPLE).filter(function(k){return !PEOPLE[k].retired;}).sort().map(function(k){return "<option value='"+esc(k)+"'>"+esc(personText(PEOPLE[k]))+"</option>";}).join("");sel.value=keep;
+  var q=SB.from("quiz_attempts").select("*").order("at",{ascending:false}).limit(100);if(keep)q=q.eq("login_id",keep);
+  var r=await q;
+  if(r.error){box.innerHTML="<div class='mut'>기록을 불러오지 못했어요.</div>";return;}
+  box.innerHTML=qzRowsHtml(r.data||[],true);qzBind(box);
+}
+var _rCourse17=rCourse;
+rCourse=async function(){var x=await _rCourse17.apply(this,arguments);try{await rQuizLog();}catch(e){}return x;};
+var _rCourseStatus17=rCourseStatus;
+rCourseStatus=async function(){var x=await _rCourseStatus17.apply(this,arguments);try{await rQuizLogAll();}catch(e){}return x;};
 
 </script>
 </body></html>
