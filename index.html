@@ -5209,5 +5209,24 @@ document.addEventListener("click",function(e){
   ccRun(b.id==="fmsave"?"faq":"kb",b);
 },true);
 
+/* ══ v14: 챗봇 대화 이력 — 본사 직원 모두 조회 (삭제는 관리자만) ══ */
+function applyAdminSections(){
+  var adm=SESS&&SESS.role==="admin",hq=isHQ();
+  ["admUsers","admBackup","admAssign"].forEach(function(id){var e=el(id);if(e)e.style.display=adm?"":"none";});
+  ["admLogs","admPw","admChanges","admGaps","admNotice","admReview","admUsage","admCourse","ntWriteBar"].forEach(function(id){var e=el(id);if(e)e.style.display=hq?"":"none";});
+  var c=el("logClearBtn");if(c)c.style.display=adm?"":"none";
+  var k=el("admKb");if(k)k.style.display="none";
+  var g=el("faqGuide");if(g)g.style.display=hq?"":"none";
+  if(hq&&!adm)fillLogSel();
+}
+async function fillLogSel(){
+  var sel=el("logUserSel");if(!sel)return;
+  await freshPeople();
+  var keep=sel.value,ps=Object.keys(PEOPLE).map(function(k){return PEOPLE[k];});
+  ps.sort(function(a,b){return (a.is_hq===b.is_hq)?String(a.login_id).localeCompare(String(b.login_id)):(a.is_hq?1:-1);});
+  sel.innerHTML=ps.map(function(u){return "<option value='"+esc(u.login_id)+"'>"+esc(u.name)+" ("+esc(u.login_id)+")</option>";}).join("");
+  if(keep)sel.value=keep;
+}
+
 </script>
 </body></html>
