@@ -5442,6 +5442,7 @@ async function rCalendar(){
   var ab=c.querySelector("[data-cm=add]");if(ab)ab.style.display=(SESS&&(SESS.role==="admin"||isHQ()))?"":"none";
   var rg=calRange(),body=el("calBody");
   try{await freshPeople();}catch(e){}
+  try{await loadHolidays();}catch(e){}
   try{CAL.rows=await calLoad(rg[0],rg[1]);}catch(e){body.innerHTML="<div class='mut'>캘린더를 불러오지 못했어요.</div>";return;}
   var today=calYMD(calToday()),wd=["월","화","수","목","금","토","일"];
   var tt=calOnDay(today);
@@ -5449,12 +5450,12 @@ async function rCalendar(){
   var h="";
   if(CAL.mode==="week"){
     for(var i=0;i<7;i++){var d=calAdd(rg[0],i),y=calYMD(d),it=calOnDay(y);
-      h+="<div class='calrow"+(y===today?" caltd":"")+(i>=5?" calwe":"")+"' data-ymd='"+y+"'><div class='calday'>"+(d.getMonth()+1)+"/"+d.getDate()+" ("+wd[i]+")</div><div class='calitems'>"+(it.length?it.map(function(x){return calChip(x,false);}).join(""):"<span class='mut'>-</span>")+"</div></div>";}
+      h+="<div class='calrow"+(y===today?" caltd":"")+(i>=5||HOLI[y]?" calwe":"")+"' data-ymd='"+y+"'><div class='calday'>"+(d.getMonth()+1)+"/"+d.getDate()+" ("+wd[i]+")"+(HOLI[y]?"<span class='calhn'>"+esc(HOLI[y])+"</span>":"")+"</div><div class='calitems'>"+(it.length?it.map(function(x){return calChip(x,false);}).join(""):"<span class='mut'>-</span>")+"</div></div>";}
   }else{
     var b=CAL.base||calToday(),m=b.getMonth();
-    h="<div class='calttl'>"+b.getFullYear()+"년 "+(m+1)+"월</div><div class='calgrid'>"+wd.map(function(w){return "<div class='calgh'>"+w+"</div>";}).join("");
+    h="<div class='calttl'>"+b.getFullYear()+"년 "+(m+1)+"월</div><div class='calgrid'>"+wd.map(function(w,i){return "<div class='calgh"+(i>=5?" calred":"")+"'>"+w+"</div>";}).join("");
     for(var d=new Date(rg[0]);d<=rg[1];d=calAdd(d,1)){var y=calYMD(d),it=calOnDay(y),out=d.getMonth()!==m;
-      h+="<div class='calcell"+(y===today?" caltd":"")+(out?" calout":"")+(y===CAL_SEL?" calsel":"")+"' data-ymd='"+y+"'><div class='calcd'>"+d.getDate()+"</div>"+it.map(function(x){return calChip(x,true);}).join("")+"</div>";}
+      h+="<div class='calcell"+(y===today?" caltd":"")+(out?" calout":"")+(y===CAL_SEL?" calsel":"")+(d.getDay()===0||d.getDay()===6||HOLI[y]?" calhol":"")+"' data-ymd='"+y+"'><div class='calcd'>"+d.getDate()+(HOLI[y]?" <span class='calhn'>"+esc(HOLI[y])+"</span>":"")+"</div>"+it.map(function(x){return calChip(x,true);}).join("")+"</div>";}
     h+="</div>";
   }
   body.innerHTML=h;
@@ -5469,7 +5470,7 @@ async function rCalendar(){
    +".cal-lv{background:#e1f5ee;color:#085041}.cal-off{background:#f1efe9;color:#4a4842}.cal-sh{background:#fff4d6;color:#7a5200}.cal-ov{background:#e8eefc;color:#1f3f8a}.cal-ev{background:#f3e8fc;color:#5b2a86}"
    +".cal-pend{border-style:dashed;border-color:currentColor;opacity:.85}.calsub{opacity:.8;font-size:11px}.calst{font-size:10px;background:rgba(0,0,0,.08);border-radius:8px;padding:0 5px}"
    +".calttl{font-weight:700;margin-bottom:6px}.calgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.calgh{text-align:center;font-size:11.5px;color:#6b6862;padding:2px 0}"
-   +".calcell{min-height:72px;border:.5px solid rgba(0,0,0,.08);border-radius:6px;padding:3px;display:flex;flex-direction:column;gap:2px;overflow:hidden}.calcell.caltd{background:#fffbea;border-color:#e0b400}.calcell.calout{opacity:.45}.calcd{font-size:11px;color:#6b6862}"
+   +".calcell{min-height:72px;border:.5px solid rgba(0,0,0,.08);border-radius:6px;padding:3px;display:flex;flex-direction:column;gap:2px;overflow:hidden}.calcell.caltd{background:#fffbea;border-color:#e0b400}.calcell.calout{opacity:.45}.calcd{font-size:11px;color:#6b6862}.calhol{background:#fff6f5}.calhol .calcd{color:#d0312d;font-weight:600}.calhn{color:#d0312d;font-size:10px;font-weight:600;margin-left:2px;word-break:keep-all}.calgh.calred{color:#d0312d}.calrow.calwe .calhn{display:block;font-size:10.5px}"
    +".calcell .calchip.calm{display:block;font-size:11px;line-height:1.25;padding:2px 5px;border-radius:6px;white-space:normal;word-break:keep-all;overflow:visible}.calm b{display:block}.calm .calk{display:block;font-size:10px;opacity:.85}"
    +"@media(max-width:600px){.calgrid{gap:2px}.calcell{min-height:54px;padding:2px 1px}.calcell .calchip.calm{font-size:10px;padding:2px 1px;text-align:center;letter-spacing:-.3px}.calm .calk{font-size:9px}.calday{width:64px;font-size:12px}.calhd .asect{width:100%}.calnav .tbo,.calnav .tbm{padding:5px 8px;font-size:11.5px}}";
   document.head.appendChild(st);
@@ -5520,7 +5521,7 @@ function rWorkTL(){
   var ticks="";for(var h=lo;h<=hi;h+=60)ticks+="<span class='tlt' style='left:"+pct(h)+"'>"+(h/60)+"</span>";
   var grid="";for(var g=lo;g<=hi;g+=60)grid+="<i style='left:"+pct(g)+"'></i>";
   var isToday=ymd===calYMD(calToday());
-  var h0="<div class='tlhd'><b>"+(isToday?"오늘":"")+" "+(d.getMonth()+1)+"/"+d.getDate()+" ("+wd+") 근무 현황</b>"
+  var h0="<div class='tlhd'><b>"+(isToday?"오늘":"")+" "+(d.getMonth()+1)+"/"+d.getDate()+" ("+wd+") 근무 현황"+(typeof HOLI!=="undefined"&&HOLI[ymd]?" <span class='calhn' style='font-size:12px'>🎌 "+esc(HOLI[ymd])+"</span>":"")+"</b>"
     +"<span class='tlnav'><button class='tbo' data-tl='-1'>◀</button><button class='tbo' data-tl='0'>오늘</button><button class='tbo' data-tl='1'>▶</button>"+"<button class='tbo' data-tl='tel'>📞 비상연락망</button>"+(isHQ()?"<button class='tbo' data-tl='edit'>⚙ 근무표</button>":"")+"</span></div>";
   var body;
   if(!rows.length)body="<div class='mut' style='padding:8px 0'>"+((WH.list||[]).some(function(p){return p.work_hours&&Object.keys(p.work_hours).length;})?"이날 근무 예정인 사람이 없어요.":"아직 근무표가 없어요."+(isHQ()?" ⚙ 근무표에서 직원별 요일·시간을 넣어 주세요.":""))+"</div>";
