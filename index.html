@@ -5378,7 +5378,7 @@ function calEnsureCard(){
   var wrap=document.querySelector("#NOTICEP .ct");if(!wrap)return null;
   var c=el("calCard");if(c)return c;
   c=document.createElement("div");c.className="card2";c.id="calCard";c.style.marginBottom="14px";
-  c.innerHTML="<div class='calhd'><div class='asect' style='margin:0'>📅 휴무·근태 캘린더</div><div class='calnav'><button class='tbo' data-cm='prev'>◀</button><button class='tbo' data-cm='today'>오늘</button><button class='tbo' data-cm='next'>▶</button><button class='tbo' data-cm='mode'>주간 보기</button><button class='tbm' data-cm='add' style='display:none'>＋ 휴무 등록</button></div></div><div id='calToday' class='caltoday'></div><div id='calBody'></div><div class='mut' style='margin-top:6px;font-size:11.5px'>연차·근태 신청(대기)·승인 건과 본사가 등록한 휴무가 함께 보여요. 점선 테두리는 아직 결재 전이에요.</div>";
+  c.innerHTML="<div class='calhd'><div class='asect' style='margin:0'>📅 휴무·근태 캘린더</div><div class='calnav'><button class='tbo' data-cm='prev'>◀</button><button class='tbo' data-cm='today'>오늘</button><button class='tbo' data-cm='next'>▶</button><button class='tbo' data-cm='mode'>주간 보기</button><button class='tbm' data-cm='add' style='display:none'>＋ 휴무 등록</button></div></div><div id='calToday' class='caltoday'></div><div id='calBody'></div><div class='mut' style='margin-top:6px;font-size:11.5px'>연차·근태 신청(대기)·승인 건, 본사가 등록한 휴무, 회사 일정(보라색)이 함께 보여요. 점선 테두리는 아직 결재 전이에요.</div>";
   var ntl=el("noticeTabList");if(ntl&&ntl.parentNode===wrap){c.style.marginTop="16px";wrap.insertBefore(c,ntl.nextSibling);}else wrap.appendChild(c);
   c.querySelectorAll("[data-cm]").forEach(function(b){b.addEventListener("click",function(){
     var a=this.getAttribute("data-cm"),b0=CAL.base||calDefBase();
@@ -5490,7 +5490,7 @@ function whHM(n){return ("0"+Math.floor(n/60)).slice(-2)+":"+("0"+(n%60)).slice(
 function whRank(p,k){var w=String((p&&p.who)||"")+" "+String((PEOPLE[k]&&PEOPLE[k].title)||"");
   if(k==="jsw"||/대표/.test(w))return 0;if(/팀장/.test(w))return 1;if(/파트장/.test(w))return 2;if(p&&p.is_hq)return 3;return 4;}
 function whDayRows(ymd){
-  var d=new Date(ymd+"T00:00:00"),dow=String(d.getDay()),evs=calOnDay(ymd),by={},out=[];
+  var d=new Date(ymd+"T00:00:00"),dow=String(d.getDay()),evs=calOnDay(ymd).filter(function(x){return x.src!=="cev";}),by={},out=[];
   (WH.list||[]).forEach(function(p){by[p.login_id]={p:p,base:(p.work_hours||{})[dow]||null,ev:[]};});
   evs.forEach(function(x){if(!by[x.login_id])by[x.login_id]={p:{login_id:x.login_id,name:x.name,who:x.who||""},base:null,ev:[]};by[x.login_id].ev.push(x);});
   Object.keys(by).forEach(function(k){
@@ -5817,6 +5817,95 @@ errMsg=function(e){var m=String((e&&e.message)||e||"");
   box.innerHTML="<div class='ntbh'><b>📢 공지사항</b><span>꼭 읽어 주세요 · 읽으면 '안 읽음' 표시가 사라져요</span></div><div class='ntbb'></div>";
   list.parentNode.insertBefore(box,bar||list);
   var bb=box.querySelector(".ntbb");if(bar)bb.appendChild(bar);bb.appendChild(list);
+})();
+
+/* ══ v26: 회사 일정 (행사·미팅·교육) — 대표·본사 등록, 전사 / 본사만 구분 ══ */
+function cevHM(t){return t?String(t).slice(0,5):"";}
+function cevTime(x){var a=cevHM(x.start_time),b=cevHM(x.end_time);return a?(a+(b?"~"+b:"")):"";}
+function cevScope(x){return x.scope==="hq"?"본사만":"전사";}
+var _calLoad26=calLoad;
+calLoad=async function(from,to){
+  var rows=await _calLoad26.apply(this,arguments);
+  try{var r=await SB.from("company_events").select("*").lte("start_date",calYMD(to)).gte("end_date",calYMD(from));
+    (r.data||[]).forEach(function(x){rows.push({src:"cev",id:x.id,login_id:"",name:x.title,title:x.title,start_date:x.start_date,end_date:x.end_date,start_time:x.start_time,end_time:x.end_time,place:x.place,memo:x.memo,scope:x.scope,by_name:x.by_name,status:"등록"});});}catch(e){}
+  return rows;
+};
+var _calOnDay26=calOnDay;
+calOnDay=function(ymd){var a=_calOnDay26.apply(this,arguments);return a.filter(function(x){return x.src==="cev";}).sort(function(p,q){return String(p.start_time||"").localeCompare(String(q.start_time||""));}).concat(a.filter(function(x){return x.src!=="cev";}));};
+var _calChip26=calChip;
+calChip=function(x,short){
+  if(x.src!=="cev")return _calChip26.apply(this,arguments);
+  var sc="<span class='cevsc"+(x.scope==="hq"?" hq":"")+"'>"+cevScope(x)+"</span>",tm=cevTime(x);
+  if(short)return "<span class='calchip calm cal-ev' data-k='cev:"+x.id+"'><b>"+esc(x.title)+"</b><span class='calk'>"+(tm?esc(cevHM(x.start_time))+" ":"")+sc+"</span></span>";
+  return "<span class='calchip cal-ev' data-k='cev:"+x.id+"'>📌 <b>"+esc(x.title)+"</b>"+(tm?" <span class='calsub'>"+esc(tm)+"</span>":"")+" "+sc+"</span>";
+};
+var _calDetail26=calDetail;
+calDetail=function(k){
+  if(String(k).indexOf("cev:")!==0)return _calDetail26.apply(this,arguments);
+  var x=CAL.rows.find(function(r){return (r.src+":"+r.id)===k;});if(!x)return;
+  var d1=String(x.start_date).slice(0,10),d2=String(x.end_date).slice(0,10);
+  var msg="📌 "+x.title+"\n["+(x.scope==="hq"?"본사만 공유":"전사 공유 (직영점 포함)")+"]\n날짜: "+d1+(d2!==d1?" ~ "+d2:"")+(cevTime(x)?"\n시간: "+cevTime(x):"")+(x.place?"\n장소: "+x.place:"")+(x.memo?"\n메모: "+x.memo:"")+(x.by_name?"\n등록: "+x.by_name:"");
+  if(!(isHQ()||(SESS&&SESS.role==="admin"))){uiAlert(msg);return;}
+  uiDialog({msg:msg,ok:"닫기",cancel:"🗑 이 일정 삭제"}).then(async function(v){
+    if(v!==false)return;if(!(await uiConfirm("'"+x.title+"' 일정을 삭제할까요?")))return;
+    var r=await SB.rpc("delete_company_event",{p_id:x.id});if(r.error){uiAlert(errMsg(r.error));return;}
+    toast("일정을 삭제했어요.");rCalendar();
+  });
+};
+function calEvForm(){
+  var today=CAL_SEL||calYMD(calToday());
+  var ov=document.createElement("div");ov.className="ov on uidlg";
+  ov.innerHTML="<div class='md'><h3 style='margin:0 0 10px'>📌 회사 일정 등록</h3>"
+   +"<div class='fd'><label>공유 범위 (꼭 골라 주세요)</label><div class='cevpick'><label><input type='radio' name='cevS' value='all'> <b>전사 공유</b><small>직영점 매니저 포함 모두에게 보여요</small></label><label><input type='radio' name='cevS' value='hq'> <b>본사만</b><small>본사 직원·대표에게만 보여요</small></label></div></div>"
+   +"<div class='fd'><label>일정 이름</label><input id='cevT' type='text' maxlength='100' placeholder='예: ERP 교육 및 송년회'></div>"
+   +"<div class='fd'><label>날짜</label><div style='display:flex;gap:6px;align-items:center'><input id='cevD1' type='date' value='"+today+"'><span>~</span><input id='cevD2' type='date' value='"+today+"'></div></div>"
+   +"<div class='fd'><label>시간 (선택)</label><div style='display:flex;gap:6px;align-items:center'><input id='cevH1' type='time'><span>~</span><input id='cevH2' type='time'></div></div>"
+   +"<div class='fd'><label>장소 (선택)</label><input id='cevP' type='text' maxlength='100' placeholder='예: 본사 9층 회의실'></div>"
+   +"<div class='fd'><label>메모 (선택)</label><input id='cevM' type='text' maxlength='500' placeholder='예: 점심 제공, 노트북 지참'></div>"
+   +"<div class='mbtns'><button class='bcancel'>취소</button><button class='bsave'>등록</button></div></div>";
+  document.body.appendChild(ov);
+  ov.querySelector(".bcancel").addEventListener("click",function(){ov.remove();});
+  ov.querySelector("#cevD1").addEventListener("change",function(){var e=ov.querySelector("#cevD2");if(e.value<this.value)e.value=this.value;});
+  ov.querySelector(".bsave").addEventListener("click",async function(){
+    var sc=(ov.querySelector("input[name=cevS]:checked")||{}).value,t=ov.querySelector("#cevT").value.trim(),d1=ov.querySelector("#cevD1").value,d2=ov.querySelector("#cevD2").value,h1=ov.querySelector("#cevH1").value,h2=ov.querySelector("#cevH2").value;
+    if(!sc){uiAlert("전사 공유인지 본사만인지 골라 주세요.");return;}
+    if(!t){uiAlert("일정 이름을 적어 주세요.");return;}
+    if(!d1||!d2||d2<d1){uiAlert("날짜를 확인해 주세요.");return;}
+    if(h1&&h2&&d1===d2&&h2<=h1){uiAlert("끝나는 시간이 시작보다 늦어야 해요.");return;}
+    this.disabled=true;
+    var r=await SB.rpc("add_company_event",{p_title:t,p_start:d1,p_end:d2,p_from:h1||null,p_to:h2||null,p_place:ov.querySelector("#cevP").value.trim(),p_memo:ov.querySelector("#cevM").value.trim(),p_scope:sc});
+    this.disabled=false;
+    if(r.error){uiAlert(errMsg(r.error));return;}
+    ov.remove();toast((sc==="all"?"전사":"본사")+" 일정으로 등록했어요.");rCalendar();
+  });
+}
+var _rCalendar26=rCalendar;
+rCalendar=async function(){
+  var c=calEnsureCard();
+  if(c&&!c.querySelector("[data-cm=cev]")){var nav=c.querySelector(".calnav");if(nav){var b=document.createElement("button");b.className="tbm";b.setAttribute("data-cm","cev");b.textContent="📌 일정 등록";b.style.display="none";b.addEventListener("click",function(e){e.stopPropagation();calEvForm();});nav.appendChild(b);}}
+  var x=await _rCalendar26.apply(this,arguments);
+  var eb=c&&c.querySelector("[data-cm=cev]");if(eb)eb.style.display=(isHQ()||(SESS&&SESS.role==="admin"))?"":"none";
+  return x;
+};
+var _rWorkTL26=rWorkTL;
+rWorkTL=function(){
+  var x=_rWorkTL26.apply(this,arguments);
+  var box=el("calTL");if(!box)return x;
+  var ymd=CAL_SEL||calYMD(calToday());
+  var ev=(CAL.rows||[]).filter(function(r){return r.src==="cev"&&String(r.start_date).slice(0,10)<=ymd&&String(r.end_date).slice(0,10)>=ymd;});
+  if(ev.length){var d=document.createElement("div");d.className="cevbar";
+    d.innerHTML=ev.map(function(r){return "<div class='cevrow' data-k='cev:"+r.id+"'>📌 "+(cevTime(r)?"<b>"+esc(cevTime(r))+"</b> ":"")+esc(r.title)+(r.place?" <span class='mut'>· "+esc(r.place)+"</span>":"")+" <span class='cevsc"+(r.scope==="hq"?" hq":"")+"'>"+cevScope(r)+"</span></div>";}).join("");
+    var hd=box.querySelector(".tlhd");if(hd)hd.parentNode.insertBefore(d,hd.nextSibling);
+    d.querySelectorAll(".cevrow").forEach(function(r){r.addEventListener("click",function(){calDetail(this.getAttribute("data-k"));});});}
+  return x;
+};
+(function(){
+  var st=document.createElement("style");
+  st.textContent=".cevsc{display:inline-block;font-size:9.5px;font-weight:700;padding:0 5px;border-radius:6px;background:#5b2a86;color:#fff;margin-left:2px;vertical-align:1px}.cevsc.hq{background:#fff;color:#5b2a86;border:1px solid #5b2a86}"
+   +".cevbar{background:#f6effc;border:1px solid #e3d2f3;border-radius:10px;padding:6px 10px;margin:2px 0 8px;font-size:12.5px;color:#3d1d5c}.cevrow{padding:2px 0;cursor:pointer}"
+   +".cevpick{display:flex;gap:8px;flex-wrap:wrap}.cevpick label{flex:1 1 180px;border:1.5px solid #ddd;border-radius:10px;padding:8px 10px;cursor:pointer;display:block}.cevpick label:has(input:checked){border-color:#5b2a86;background:#f6effc}.cevpick small{display:block;font-size:11px;color:#6b6862;margin-top:2px}.cevpick input{width:auto!important;display:inline-block;margin:0 4px 0 0;vertical-align:-1px}.cevpick b{color:#3d1d5c}"
+   +".calcell .calchip.calm.cal-ev{border-left:3px solid #5b2a86}";
+  document.head.appendChild(st);
 })();
 </script>
 </body></html>
