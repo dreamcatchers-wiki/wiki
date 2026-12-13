@@ -522,9 +522,10 @@ button.fdl{border:none;cursor:pointer;font-family:inherit}
 <div id="leaveMineSec">
 <div class="card2" id="lvPromoSec" style="display:none"><div class="asect">📨 연차 사용 촉진 통보</div><div id="lvPromos"></div></div>
 <div class="card2"><div class="asect">🌴 내 연차</div><div id="lvSum"></div></div>
-<div class="card2"><div class="asect">✍️ 연차 신청</div>
+<div class="card2"><div class="asect">✍️ 연차·대체휴무 신청</div>
 <div class="lvform">
-<div class="fd"><label>종류</label><select id="lvKind"><option>연차</option><option>오전반차</option><option>오후반차</option></select></div>
+<div class="fd"><label>종류</label><select id="lvKind"><option>연차</option><option>오전반차</option><option>오후반차</option><option>대체휴무</option></select></div>
+<div class="fd" id="lvSubWrap" style="display:none;flex:1 1 100%"><label>주말·공휴일에 근무한 날</label><input id="lvSubWork" type="date"/><div class="mut" style="font-size:11.5px;margin-top:4px">주말 근무 1일 → 평일 1일 대체휴무 (연차에서 빠지지 않아요). 아래에 쉴 평일 하루를 골라 주세요.</div></div>
 <div class="fd" style="flex:1 1 100%"><label>날짜 (여러 기간은 "+ 기간 추가")</label>
 <div id="lvPeriods"><div class="lvp"><input class="lvps" id="lvStart" type="date"/><span class="lvsep">~</span><input class="lvpe" id="lvEnd" type="date"/><button class="eb lvpx" title="이 기간 빼기">✕</button></div></div>
 <button class="tbo" id="lvAddPeriod" style="margin-top:6px;font-size:12px;padding:6px 12px">+ 기간 추가</button>
@@ -3131,7 +3132,7 @@ async function ackNotice(){
 var LV_ST={"대기":"p-new","승인":"p-done","반려":"p-x","철회":"p-x","취소요청":"p-ing","취소":"p-x"};
 function lvRange(r){var a=String(r.start_date).slice(0,10),b=String(r.end_date).slice(0,10);return a===b?a:a+" ~ "+b;}
 function unitOf(dh){return "일";}
-function amt(n,dh){n=Math.round((+n||0)*10)/10;dh=+dh||8;return dh===8?n+"일":n+"일("+(Math.round(n*dh*10)/10)+"시간)";}
+function amt(n,dh){n=Math.round((+n||0)*10)/10;if(n===0)return "차감 없음";dh=+dh||8;return dh===8?n+"일":n+"일("+(Math.round(n*dh*10)/10)+"시간)";}
 function d10(x){return String(x||"").slice(0,10);}
 function dayBefore(x){var d=new Date(d10(x)+"T00:00:00");d.setDate(d.getDate()-1);return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);}
 function bucketDesc(b){return dayBefore(b.end)+"까지 사용 (지나면 소멸)";}
@@ -5357,6 +5358,7 @@ function calLabel(x){
   if(x.src==="leave"){
     if(x.kind==="오전반차")return {t:"오전반차",sub:"오후 출근",c:"cal-lv"};
     if(x.kind==="오후반차")return {t:"오후반차",sub:"오전만 근무",c:"cal-lv"};
+    if(x.kind==="대체휴무")return {t:"대체휴무",sub:"주말근무 대체",c:"cal-lv"};
     return {t:"연차",sub:"휴무",c:"cal-lv"};
   }
   if(x.kind==="무급휴가"||x.kind==="무급휴무")return {t:"무급휴가",sub:"휴무",c:"cal-off"};
@@ -5364,7 +5366,7 @@ function calLabel(x){
   var m=x.minutes?((x.kind==="연장근무"?"+":"−")+attMin(x.minutes)):"";
   return {t:x.kind,sub:[w,m].filter(Boolean).join(" · "),c:x.kind==="연장근무"?"cal-ov":"cal-sh"};
 }
-var CAL_SHORT={"오전반차":"오전반차","오후반차":"오후반차","단축근무":"단축","연장근무":"연장","무급휴가":"무급휴가","무급휴무":"무급휴가","오전 휴무":"오전휴무","오후 휴무":"오후휴무"};
+var CAL_SHORT={"오전반차":"오전반차","오후반차":"오후반차","단축근무":"단축","연장근무":"연장","무급휴가":"무급휴가","무급휴무":"무급휴가","대체휴무":"대체휴무","오전 휴무":"오전휴무","오후 휴무":"오후휴무"};
 function calChip(x,short){
   var L=calLabel(x),p=x.status!=="승인"&&x.status!=="등록";
   var nm=(PEOPLE[x.login_id]&&PEOPLE[x.login_id].name)||x.name||x.login_id;
@@ -5376,8 +5378,8 @@ function calEnsureCard(){
   var wrap=document.querySelector("#NOTICEP .ct");if(!wrap)return null;
   var c=el("calCard");if(c)return c;
   c=document.createElement("div");c.className="card2";c.id="calCard";c.style.marginBottom="14px";
-  c.innerHTML="<div class='calhd'><div class='asect' style='margin:0'>📅 휴무·근태 캘린더</div><div class='calnav'><button class='tbo' data-cm='prev'>◀</button><button class='tbo' data-cm='today'>오늘</button><button class='tbo' data-cm='next'>▶</button><button class='tbo' data-cm='mode'>주간 보기</button><button class='tbm' data-cm='add' style='display:none'>＋ 휴무 등록</button></div></div><div id='calToday' class='caltoday'></div><div id='calBody'></div><div class='mut' style='margin-top:6px;font-size:11.5px'>연차·근태 신청(대기)·승인 건과 대표 휴무가 함께 보여요. 점선 테두리는 아직 결재 전이에요.</div>";
-  wrap.insertBefore(c,wrap.firstChild);
+  c.innerHTML="<div class='calhd'><div class='asect' style='margin:0'>📅 휴무·근태 캘린더</div><div class='calnav'><button class='tbo' data-cm='prev'>◀</button><button class='tbo' data-cm='today'>오늘</button><button class='tbo' data-cm='next'>▶</button><button class='tbo' data-cm='mode'>주간 보기</button><button class='tbm' data-cm='add' style='display:none'>＋ 대표 휴무 등록</button></div></div><div id='calToday' class='caltoday'></div><div id='calBody'></div><div class='mut' style='margin-top:6px;font-size:11.5px'>연차·근태 신청(대기)·승인 건과 대표 휴무가 함께 보여요. 점선 테두리는 아직 결재 전이에요.</div>";
+  var ntl=el("noticeTabList");if(ntl&&ntl.parentNode===wrap){c.style.marginTop="16px";wrap.insertBefore(c,ntl.nextSibling);}else wrap.appendChild(c);
   c.querySelectorAll("[data-cm]").forEach(function(b){b.addEventListener("click",function(){
     var a=this.getAttribute("data-cm"),b0=CAL.base||calDefBase();
     if(a==="add"){calAddForm();return;}
@@ -5407,7 +5409,7 @@ function calDetail(k){
 function calAddForm(){
   var adm=SESS&&SESS.role==="admin",today=calYMD(calToday());
   var ov=document.createElement("div");ov.className="ov on uidlg";
-  ov.innerHTML="<div class='md'><h3 style='margin:0 0 10px'>📅 휴무 등록</h3>"
+  ov.innerHTML="<div class='md'><h3 style='margin:0 0 10px'>📅 대표 휴무 등록</h3>"
    +"<div class='fd'><label>종류</label><select id='ceKind'><option>휴무</option><option>오전 휴무</option><option>오후 휴무</option></select></div>"
    +"<div class='fd'><label>날짜</label><div style='display:flex;gap:6px;align-items:center'><input id='ceS' type='date' value='"+today+"'><span>~</span><input id='ceE' type='date' value='"+today+"'></div></div>"
    +"<div class='fd'><label>메모 (선택)</label><input id='ceM' type='text' maxlength='200' placeholder='예: 급한 건은 카톡 주세요'></div>"
@@ -5487,7 +5489,7 @@ function whDayRows(ymd){
     var o=by[k],s=o.base?whMin(o.base[0]):null,e=o.base?whMin(o.base[1]):null,off=false,chg=false,pend=false,note=[];
     o.ev.forEach(function(x){
       var L=calLabel(x);if(x.status!=="승인"&&x.status!=="등록")pend=true;
-      if(L.t==="연차"||L.t==="휴무"||L.t==="무급휴가"){off=true;note.push(L.t);return;}
+      if(L.t==="연차"||L.t==="휴무"||L.t==="무급휴가"||L.t==="대체휴무"){off=true;note.push(L.t);return;}
       var mid=(s!=null&&e!=null)?Math.round((s+e)/2/30)*30:null;
       if(L.t==="오전반차"||L.t==="오전 휴무"){if(mid!=null)s=mid;chg=true;note.push(L.t);return;}
       if(L.t==="오후반차"||L.t==="오후 휴무"){if(mid!=null)e=mid;chg=true;note.push(L.t);return;}
@@ -5498,7 +5500,7 @@ function whDayRows(ymd){
     var brs=(o.p.branches||(PEOPLE[k]&&PEOPLE[k].branches)||[]).filter(function(b){return b&&b!=="지점 공통사항";});
     var bs=o.base&&o.base[2]?whMin(o.base[2]):null,be=o.base&&o.base[3]?whMin(o.base[3]):null,plc=o.base&&o.base[4]?String(o.base[4]):"";
     if(bs!=null&&(off||none||s==null||e==null||bs<s||be>e))bs=be=null;
-    out.push({login_id:k,bs:bs,be:be,name:(PEOPLE[k]&&PEOPLE[k].name)||o.p.name||k,br:o.p.is_hq?"":(plc||brs.join("·")),hq:!!o.p.is_hq,rank:whRank(o.p,k),s:none?null:s,e:none?null:e,off:off,none:none,chg:chg,pend:pend,note:note.join(" · ")});
+    out.push({login_id:k,bs:bs,be:be,name:(PEOPLE[k]&&PEOPLE[k].name)||o.p.name||k,br:o.p.is_hq?"":brs.join("·"),plc:plc,brs:brs,hq:!!o.p.is_hq,rank:whRank(o.p,k),s:none?null:s,e:none?null:e,off:off,none:none,chg:chg,pend:pend,note:note.join(" · ")});
   });
   return out.sort(function(a,b){return (a.rank-b.rank)||String(a.login_id).localeCompare(String(b.login_id));});
 }
@@ -5518,7 +5520,9 @@ function rWorkTL(){
   else body="<div class='tlwrap'><div class='tlaxis'><span class='tlnm'></span><div class='tlarea'>"+ticks+"</div></div>"+rows.map(function(r){
     var bar=r.none?"<div class='tloff tlnone'>근무 없음</div>":r.off?"<div class='tloff'>"+esc(r.note||"휴무")+(r.pend?" (대기)":"")+"</div>"
       :(r.s!=null&&r.e!=null?"<div class='tlbar"+(r.chg?" tlchg":"")+(r.pend?" tlpend":"")+"' style='left:"+pct(r.s)+";width:"+(((r.e-r.s)/span)*100).toFixed(2)+"%' title='"+esc(whHM(r.s)+"~"+whHM(r.e)+(r.note?" · "+r.note:""))+"'><span>"+whHM(r.s)+"~"+whHM(r.e)+"</span>"+(r.bs!=null?"<b class='tlbrk' style='left:"+((r.bs-r.s)/(r.e-r.s)*100).toFixed(2)+"%;width:"+((r.be-r.bs)/(r.e-r.s)*100).toFixed(2)+"%' title='점심 "+whHM(r.bs)+"~"+whHM(r.be)+"'></b>":"")+"</div>":"<div class='tloff' style='background:none'>"+esc(r.note)+"</div>");
-    return "<div class='tlrow"+(r.br?" tlrow2":"")+"'><span class='tlnm'>"+esc(r.name)+(r.br?"<small>"+esc(r.br)+"</small>":"")+"</span><div class='tlarea'>"+grid+bar+"</div></div>"+(r.note&&!r.off&&r.s!=null?"<div class='tlnote'>"+esc(r.note)+(r.pend?" (대기)":"")+"</div>":"");
+    var multi=r.plc&&r.brs&&r.brs.length>1;
+    var brH=multi?r.brs.map(function(b){return "<small class='"+(b===r.plc?"tlhere":"tlnot")+"'>"+esc(b)+(b===r.plc?" ●":"")+"</small>";}).join(""):(r.br?"<small>"+esc(r.br)+"</small>":"");
+    return "<div class='tlrow"+(multi?" tlrow3":r.br?" tlrow2":"")+"'><span class='tlnm'>"+esc(r.name)+brH+"</span><div class='tlarea'>"+grid+bar+"</div></div>"+(r.note&&!r.off&&r.s!=null?"<div class='tlnote'>"+esc(r.note)+(r.pend?" (대기)":"")+"</div>":"");
   }).join("")+"</div>";
   box.innerHTML=h0+body;
   box.querySelectorAll("[data-tl]").forEach(function(b){b.addEventListener("click",function(){
@@ -5586,7 +5590,7 @@ async function whContacts(){
    +".whx{font-size:11px;color:#6b6862;display:inline-flex;align-items:center;gap:3px;flex-wrap:wrap}.whd{flex-wrap:wrap}"
    +".caltl{background:#fafaf7;border:.5px solid rgba(0,0,0,.08);border-radius:12px;padding:10px 12px;margin-bottom:10px}"
    +".tlhd{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;font-size:13.5px}.tlnav{display:flex;gap:4px}.tlnav .tbo{padding:4px 8px;font-size:11.5px;white-space:nowrap;width:auto}"
-   +".tlaxis,.tlrow{display:flex;align-items:center;gap:6px}.tlrow{height:28px}.tlrow.tlrow2{height:36px}.tlnm{width:72px;flex-shrink:0;font-size:12.5px;font-weight:600;line-height:1.15}.tlnm small{display:block;font-size:10px;font-weight:500;color:#6b6862;word-break:keep-all}"
+   +".tlaxis,.tlrow{display:flex;align-items:center;gap:6px}.tlrow{height:28px}.tlrow.tlrow2{height:36px}.tlrow.tlrow3{height:48px}.tlnm small.tlhere{color:#115A2F;font-weight:700}.tlnm small.tlnot{color:#a09d96}.tlnm{width:72px;flex-shrink:0;font-size:12.5px;font-weight:600;line-height:1.15}.tlnm small{display:block;font-size:10px;font-weight:500;color:#6b6862;word-break:keep-all}"
    +".tlarea{position:relative;flex:1;height:100%;min-width:0}.tlaxis .tlarea{height:16px}.tlt{position:absolute;transform:translateX(-50%);font-size:10px;color:#8a877f}"
    +".tlarea i{position:absolute;top:0;bottom:0;border-left:1px dashed rgba(0,0,0,.08)}"
    +".tlbar{position:absolute;top:5px;bottom:5px;background:#115A2F;border-radius:6px;color:#fff;font-size:10.5px;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap}"
@@ -5759,5 +5763,35 @@ function openPhrases(q0){
   if(mq&&!el("phBtn")){var b=document.createElement("button");b.id="phBtn";b.className="tbo";b.textContent="💬 응대 문구 찾기";b.addEventListener("click",function(){openPhrases("");});mq.parentNode.insertBefore(b,mq.nextSibling);}
 })();
 
+
+/* ══ v23: 대체휴무 신청 (주말·공휴일 근무 1일 → 평일 1일, 연차 차감 없음) ══ */
+(function(){
+  var k=el("lvKind");if(!k)return;
+  function sync(){var sub=k.value==="대체휴무";var w=el("lvSubWrap");if(w)w.style.display=sub?"":"none";var ap=el("lvAddPeriod");if(ap)ap.style.display=sub?"none":"";
+    if(sub)lvRows().forEach(function(r,i){if(i>0)r.remove();});}
+  k.addEventListener("change",sync);
+  var b=el("lvApply");
+  if(b)b.addEventListener("click",async function(ev){
+    if(k.value!=="대체휴무")return;
+    ev.stopImmediatePropagation();ev.preventDefault();
+    var r0=lvRows()[0],d=r0&&r0.querySelector(".lvps").value,w=el("lvSubWork").value,why=el("lvReason").value.trim();
+    if(!w){uiAlert("주말·공휴일에 근무한 날을 골라 주세요.");return;}
+    if(!d){uiAlert("대체휴무로 쉴 평일을 골라 주세요.");return;}
+    b.disabled=true;var id;
+    try{id=await rpc("sub_leave_apply",{p_date:d,p_work_date:w,p_reason:why});}catch(x){b.disabled=false;uiAlert(errMsg(x));return;}
+    b.disabled=false;el("lvReason").value="";el("lvSubWork").value="";r0.querySelector(".lvps").value="";try{lvPreview();}catch(e){}
+    notify("leave_request",id);
+    uiAlert("✅ 대체휴무를 신청했습니다.\n연차에서는 빠지지 않고, 대표님이 승인하면 알려드려요.");rLeave();
+  },true);
+})();
+var _lvPreview23=lvPreview;
+lvPreview=function(){if(el("lvKind")&&el("lvKind").value==="대체휴무"){var box=el("lvCalc");if(box)box.innerHTML="연차 차감 없음 · 주말 근무 1일 → 평일 1일 휴무";return;}return _lvPreview23.apply(this,arguments);};
+var _errMsg23=errMsg;
+errMsg=function(e){var m=String((e&&e.message)||e||"");
+  if(m.indexOf("SUB_NOT_WEEKEND")!==-1)return "근무한 날은 주말이나 공휴일이어야 해요.";
+  if(m.indexOf("SUB_USED")!==-1)return "그 날 근무로는 이미 대체휴무를 신청했어요.";
+  if(m.indexOf("SUB_TOO_FAR")!==-1)return "근무한 날과 대체휴무일은 90일 안이어야 해요.";
+  if(m.indexOf("OVERLAP")!==-1)return "그 날은 이미 연차·대체휴무 신청이 있어요.";
+  return _errMsg23(e);};
 </script>
 </body></html>
