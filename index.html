@@ -6129,5 +6129,55 @@ async function postNotice(){
   ntAudUI();
   var p=document.querySelector("#admNotice p.mut");if(p)p.textContent="공지 대상을 고르면 그 사람들만 공지를 봐요. 특정 지점 공지는 그 지점 매니저와 본사 직원이 봐요. 누가 읽었는지는 아래에 표시됩니다.";
 })();
+
+/* ══ v34: 공지 수정 (작성자·대표) ══ */
+var _ntWho34=ntWho;
+ntWho=function(x){var w=_ntWho34.apply(this,arguments);return x&&x.edited_at?w+" · 수정됨":w;};
+async function ntEditForm(id){
+  var r=await SB.from("notices").select("*").eq("id",id).maybeSingle();if(r.error||!r.data){uiAlert("공지를 불러오지 못했어요.");return;}
+  var x=r.data,aud=x.audience||"all",tb=x.target_branches||[];
+  var brs=ntBranchNames();tb.forEach(function(b){if(brs.indexOf(b)<0)brs.push(b);});
+  var ov=document.createElement("div");ov.className="ov on uidlg";
+  ov.innerHTML="<div class='md' style='max-width:640px;width:94vw;max-height:90vh;overflow:auto'><h3 style='margin:0 0 10px'>✏️ 공지 수정</h3>"
+   +"<div class='fd'><label>제목</label><input id='neT' type='text' maxlength='200'></div>"
+   +"<div class='fd'><label>내용</label><textarea id='neB' rows='12' style='width:100%;box-sizing:border-box'></textarea></div>"
+   +"<div class='fd'><label style='font-weight:600'>누구에게 공지할까요?</label><div class='ntaud'>"
+   +[["all","전사","직영점 매니저 포함 모두"],["hq","본사만","본사 직원·대표"],["branches","특정 지점","고른 지점 매니저 + 본사"]].map(function(o){return "<label><input type='radio' name='neA' value='"+o[0]+"'"+(aud===o[0]?" checked":"")+"> <b>"+o[1]+"</b><small>"+o[2]+"</small></label>";}).join("")
+   +"</div><div id='neBr' style='margin-top:6px;"+(aud==="branches"?"":"display:none")+"'>"+brs.map(function(n){return "<label class='ntbr'><input type='checkbox' value='"+esc(n)+"'"+(tb.indexOf(n)>-1?" checked":"")+"> "+esc(n)+"</label>";}).join("")+"</div></div>"
+   +"<label class='ntbr' style='display:block;margin:8px 0;font-size:13px'><input type='checkbox' id='neReset'> 바뀐 내용을 다시 확인받기 <span class='mut'>(읽음 표시를 지우고, 다음 접속 때 확인 창이 다시 떠요)</span></label>"
+   +"<div class='mut' style='font-size:11.5px'>첨부 파일은 그대로 유지돼요. 수정해도 알림톡은 다시 가지 않아요.</div>"
+   +"<div class='mbtns'><button class='bcancel'>취소</button><button class='bsave'>수정 저장</button></div></div>";
+  document.body.appendChild(ov);
+  ov.querySelector("#neT").value=x.title||"";ov.querySelector("#neB").value=x.body||"";
+  ov.querySelectorAll("input[name=neA]").forEach(function(rr){rr.addEventListener("change",function(){ov.querySelector("#neBr").style.display=this.value==="branches"?"":"none";});});
+  ov.querySelector(".bcancel").addEventListener("click",function(){ov.remove();});
+  ov.querySelector(".bsave").addEventListener("click",async function(){
+    var t=ov.querySelector("#neT").value.trim(),b=ov.querySelector("#neB").value.trim(),a=(ov.querySelector("input[name=neA]:checked")||{}).value;
+    var br=[].slice.call(ov.querySelectorAll("#neBr input:checked")).map(function(z){return z.value;}),rs=ov.querySelector("#neReset").checked;
+    if(!t){uiAlert("제목을 입력해 주세요.");return;}
+    if(!a){uiAlert("공지 대상을 골라 주세요.");return;}
+    if(a==="branches"&&!br.length){uiAlert("공지할 지점을 하나 이상 골라 주세요.");return;}
+    this.disabled=true;
+    var q=await SB.rpc("update_notice",{p_id:id,p_title:t,p_body:b,p_audience:a,p_branches:br,p_reset_reads:rs});
+    this.disabled=false;
+    if(q.error){uiAlert(String(q.error.message||"").indexOf("NO_BRANCH")>-1?"공지할 지점을 골라 주세요.":errMsg(q.error));return;}
+    ov.remove();toast(rs?"공지를 수정했어요. 대상자에게 다시 확인 창이 떠요.":"공지를 수정했어요.");
+    try{updateBadges();}catch(e){}
+    NT_VIEW=id;rNoticeView(id);try{rNotices();}catch(e){}
+  });
+}
+var _rNoticeView34=rNoticeView;
+rNoticeView=async function(id){
+  var res=await _rNoticeView34.apply(this,arguments);
+  try{
+    var adm=document.querySelector("#noticeTabList .ntadm");if(!adm||el("ntEdit"))return res;
+    var r=await SB.from("notices").select("author_login").eq("id",id).maybeSingle();
+    if(!(SESS&&(SESS.role==="admin"||(r.data&&r.data.author_login===SESS.id))))return res;
+    var b=document.createElement("button");b.className="eb";b.id="ntEdit";b.textContent="✏️ 공지 수정";
+    b.addEventListener("click",function(){ntEditForm(id);});
+    var del=el("ntDel");adm.insertBefore(b,del||adm.querySelector("#ntReadBox"));
+  }catch(e){}
+  return res;
+};
 </script>
 </body></html>
