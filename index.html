@@ -5379,7 +5379,7 @@ function calEnsureCard(){
   var wrap=document.querySelector("#NOTICEP .ct");if(!wrap)return null;
   var c=el("calCard");if(c)return c;
   c=document.createElement("div");c.className="card2";c.id="calCard";c.style.marginBottom="14px";
-  c.innerHTML="<div class='calhd'><div class='asect' style='margin:0'>📅 휴무·근태 캘린더</div><div class='calnav'><button class='tbo' data-cm='prev'>◀</button><button class='tbo' data-cm='today'>오늘</button><button class='tbo' data-cm='next'>▶</button><button class='tbo' data-cm='mode'>주간 보기</button><button class='tbm' data-cm='add' style='display:none'>＋ 휴무 등록</button></div></div><div id='calToday' class='caltoday'></div><div id='calBody'></div><div class='mut' style='margin-top:6px;font-size:11.5px'>연차·근태 신청(대기)·승인 건, 본사가 등록한 휴무, 회사 일정(보라색)이 함께 보여요. 점선 테두리는 아직 결재 전이에요.</div>";
+  c.innerHTML="<div class='calhd'><div class='asect' style='margin:0'>📅 휴무·근태 캘린더</div><div class='calnav'><button class='tbo' data-cm='prev'>◀ 이전 달</button><button class='tbo' data-cm='today'>이번 달</button><button class='tbo' data-cm='next'>다음 달 ▶</button><button class='tbo' data-cm='mode'>주간 보기</button><button class='tbm' data-cm='add' style='display:none'>＋ 휴무 등록</button></div></div><div id='calToday' class='caltoday'></div><div id='calBody'></div><div class='mut' style='margin-top:6px;font-size:11.5px'>연차·근태 신청(대기)·승인 건, 본사가 등록한 휴무, 회사 일정(보라색)이 함께 보여요. 점선 테두리는 아직 결재 전이에요.</div>";
   var ntl=el("noticeTabList");if(ntl&&ntl.parentNode===wrap){c.style.marginTop="16px";wrap.insertBefore(c,ntl.nextSibling);}else wrap.appendChild(c);
   c.querySelectorAll("[data-cm]").forEach(function(b){b.addEventListener("click",function(){
     var a=this.getAttribute("data-cm"),b0=CAL.base||calDefBase();
@@ -5523,7 +5523,7 @@ function rWorkTL(){
   var grid="";for(var g=lo;g<=hi;g+=60)grid+="<i style='left:"+pct(g)+"'></i>";
   var isToday=ymd===calYMD(calToday());
   var h0="<div class='tlhd'><b>"+(isToday?"오늘":"")+" "+(d.getMonth()+1)+"/"+d.getDate()+" ("+wd+") 근무 현황"+(typeof HOLI!=="undefined"&&HOLI[ymd]?" <span class='calhn' style='font-size:12px'>🎌 "+esc(HOLI[ymd])+"</span>":"")+"</b>"
-    +"<span class='tlnav'><button class='tbo' data-tl='-1'>◀</button><button class='tbo' data-tl='0'>오늘</button><button class='tbo' data-tl='1'>▶</button>"+"<button class='tbo' data-tl='tel'>📞 비상연락망</button>"+(isHQ()?"<button class='tbo' data-tl='edit'>⚙ 근무표</button>":"")+"</span></div>";
+    +"<span class='tlnav'><button class='tbo' data-tl='-1'>◀ 전날</button><button class='tbo' data-tl='0'>오늘</button><button class='tbo' data-tl='1'>다음날 ▶</button>"+"<button class='tbo' data-tl='tel'>📞 비상연락망</button>"+(isHQ()?"<button class='tbo' data-tl='edit'>⚙ 근무표</button>":"")+"</span></div>";
   var body;
   if(!rows.length)body="<div class='mut' style='padding:8px 0'>"+((WH.list||[]).some(function(p){return p.work_hours&&Object.keys(p.work_hours).length;})?"이날 근무 예정인 사람이 없어요.":"아직 근무표가 없어요."+(isHQ()?" ⚙ 근무표에서 직원별 요일·시간을 넣어 주세요.":""))+"</div>";
   else body="<div class='tlwrap'><div class='tlaxis'><span class='tlnm'></span><div class='tlarea'>"+ticks+"</div></div>"+rows.map(function(r){
@@ -6023,5 +6023,9 @@ async function rHandoverStatus(){
 var _rReview29=rReview;
 rReview=function(){var x=_rReview29.apply(this,arguments);try{rHandoverStatus();}catch(e){}return x;};
 (function(){var st=document.createElement("style");st.textContent="#hoMine{margin-bottom:16px}.hocard{background:#fffbea;border:2px solid #e0b400;border-radius:14px;padding:12px 14px;margin-bottom:10px}.hoh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px}.hoh span{font-size:12px;color:#6b5a00}.hobar{height:6px;background:#f1e7bd;border-radius:4px;overflow:hidden;margin-bottom:8px}.hobar i{display:block;height:100%;background:#115A2F}.hoi{display:block;padding:6px 4px;font-size:13.5px;border-bottom:.5px solid rgba(0,0,0,.06);cursor:pointer}.hoi input{width:auto!important;margin-right:6px}.hoi.ok{color:#8a877f;text-decoration:line-through}";document.head.appendChild(st);})();
+
+/* ══ v30: 캘린더 이동 버튼에 '달/주' 글자 표시 ══ */
+var _rCalendar30=rCalendar;
+rCalendar=async function(){var x=await _rCalendar30.apply(this,arguments);var c=el("calCard");if(c){var u=CAL.mode==="week"?"주":"달";var q=function(k,t){var b=c.querySelector("[data-cm="+k+"]");if(b)b.textContent=t;};q("prev","◀ 이전 "+u);q("today","이번 "+u);q("next","다음 "+u+" ▶");}return x;};
 </script>
 </body></html>
