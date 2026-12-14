@@ -6037,9 +6037,9 @@ function calQuickAdd(y){
   var d=new Date(y+"T00:00:00"),wd=["일","월","화","수","목","금","토"][d.getDay()];
   var ov=document.createElement("div");ov.className="ov on uidlg";
   ov.innerHTML="<div class='md' style='max-width:360px'><h3 style='margin:0 0 4px'>"+(d.getMonth()+1)+"월 "+d.getDate()+"일 ("+wd+")</h3><div class='mut' style='font-size:12px;margin-bottom:12px'>이 날짜로 무엇을 등록할까요?</div>"
-   +"<button class='bsave' data-q='cev' style='width:100%;margin-bottom:8px'>📌 회사 일정 등록 <small style='opacity:.8'>(행사·미팅·교육)</small></button>"
-   +"<button class='tbo' data-q='add' style='width:100%;margin-bottom:8px;padding:10px'>＋ 휴무 등록 <small style='opacity:.7'>(대표·직원 대신)</small></button>"
-   +"<button class='bcancel' data-q='x' style='width:100%'>닫기</button></div>";
+   +"<button class='bsave qkb' data-q='cev'>📌 회사 일정 등록 <small style='opacity:.8'>(행사·미팅·교육)</small></button>"
+   +"<button class='tbo qkb' data-q='add'>＋ 휴무 등록 <small style='opacity:.7'>(대표·직원 대신)</small></button>"
+   +"<button class='bcancel qkb' data-q='x'>닫기</button></div>";
   document.body.appendChild(ov);
   ov.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-q]");if(!b&&e.target!==ov)return;var q=b?b.getAttribute("data-q"):"x";ov.remove();
     if(q==="cev")calEvForm();else if(q==="add")calAddForm();});
@@ -6050,7 +6050,7 @@ document.addEventListener("dblclick",function(e){
   var s=window.getSelection&&window.getSelection();if(s)s.removeAllRanges();
   calQuickAdd(y);
 });
-(function(){var st=document.createElement("style");st.textContent="#calBody .calcell,#calBody .calrow{user-select:none}";document.head.appendChild(st);
+(function(){var st=document.createElement("style");st.textContent="#calBody .calcell,#calBody .calrow{user-select:none}.uidlg .qkb{display:block;width:100%;box-sizing:border-box;margin:0 0 8px;padding:13px 12px;border-radius:12px;font-size:14px;line-height:1.3;min-height:48px}.uidlg .qkb small{font-size:11.5px}";document.head.appendChild(st);
   var _ra=rCalendar;rCalendar=async function(){var x=await _ra.apply(this,arguments);var c=el("calCard");if(c&&(isHQ()||(SESS&&SESS.role==="admin"))){var n=c.querySelector(".mut:last-child");if(n&&n.textContent.indexOf("더블클릭")<0)n.textContent+=" 날짜를 더블클릭하면 그 날짜로 바로 등록할 수 있어요.";}return x;};})();
 </script>
 </body></html>
