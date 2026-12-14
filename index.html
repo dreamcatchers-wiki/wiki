@@ -6057,7 +6057,7 @@ document.addEventListener("dblclick",function(e){
 function goHome(){
   try{document.querySelectorAll(".uidlg").forEach(function(o){o.remove();});}catch(e){}
   try{NT_VIEW=null;}catch(e){}
-  goTab("notice");window.scrollTo({top:0,behavior:"smooth"});
+  goTab("notice");window.scrollTo(0,0);setTimeout(function(){window.scrollTo(0,0);},60);
 }
 (function(){
   var b=document.querySelector(".hdr .hbr");if(!b||el("homeBtn"))return;
