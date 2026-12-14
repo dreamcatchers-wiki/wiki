@@ -1497,7 +1497,8 @@ function drawUsers(){
       if(!(await uiConfirm(personText(u)+" 계정을 퇴사 처리할까요?\n\n· 바로 로그인할 수 없게 됩니다.\n· 연차·통보·수정 기록·문의는 그대로 보관됩니다.\n· 필요하면 '복직'으로 되살릴 수 있습니다.")))return;
       var r=await api("users.retire",{id:u.id});
       if(!r.ok){uiAlert(r.error);return;}
-      uiAlert("✅ "+u.name+"("+u.login_id+") 퇴사 처리했습니다.");rAdm();
+      await uiAlert("✅ "+u.name+"("+u.login_id+") 퇴사 처리했습니다.");rAdm();
+      try{await hoAfterRetire(u);}catch(e){}
     });
   });
   ul.querySelectorAll("[data-ur]").forEach(function(b){
@@ -5944,5 +5945,83 @@ function qzFixForm(aid,qi){
 }
 document.addEventListener("click",function(e){var b=e.target&&e.target.closest&&e.target.closest(".qzfixb");if(!b)return;e.stopPropagation();qzFixForm(b.getAttribute("data-a"),+b.getAttribute("data-i"));},true);
 (function(){var st=document.createElement("style");st.textContent=".qzfixb{float:right;padding:3px 9px;font-size:11.5px;width:auto;margin-left:6px}.qzfo{display:block;padding:6px 8px;border:1px solid #e4e2dc;border-radius:8px;margin-bottom:5px;cursor:pointer;font-size:13px}.qzfo input{width:auto!important;margin-right:6px}.qzfo:has(input:checked){border-color:#115A2F;background:#eef6f1}#qzfT{width:100%;box-sizing:border-box}";document.head.appendChild(st);})();
+
+/* ══ v29: 퇴사·인수인계 — 후임 지정, 후임자 체크리스트, 본사 진행 현황 ══ */
+function hoPickForm(from,list){
+  return new Promise(function(done){
+    var ov=document.createElement("div");ov.className="ov on uidlg";
+    ov.innerHTML="<div class='md'><h3 style='margin:0 0 6px'>🧾 인수인계</h3>"
+     +"<div class='mut' style='font-size:12.5px;margin-bottom:10px'><b>"+esc(from.name)+"</b>님 업무를 누가 이어받나요?<br>고르면 담당 지점과 근무표(비어 있을 때)가 넘어가고, 후임자 공지 탭에 체크리스트 8개가 생겨요.</div>"
+     +"<div class='fd'><label>후임자</label><select id='hoTo'><option value=''>선택해 주세요</option>"+list.map(function(u){return "<option value='"+esc(u.login_id)+"'>"+esc(u.name+" ("+u.login_id+")"+(u.is_hq?" · 본사":(u.branches&&u.branches.length?" · "+u.branches.filter(function(b){return b!=="지점 공통사항";}).join("·"):"")))+"</option>";}).join("")+"</select></div>"
+     +"<div class='mbtns'><button class='bcancel'>나중에</button><button class='bsave'>인수인계 시작</button></div></div>";
+    document.body.appendChild(ov);
+    ov.querySelector(".bcancel").addEventListener("click",function(){ov.remove();done(null);});
+    ov.querySelector(".bsave").addEventListener("click",function(){var v=ov.querySelector("#hoTo").value;if(!v){uiAlert("후임자를 골라 주세요.");return;}ov.remove();done(v);});
+  });
+}
+async function hoCreate(fromLogin,fromName){
+  if(!USERS.length){var r0=await api("users.list");if(r0.ok)USERS=r0.users||[];}
+  var list=USERS.filter(function(x){return !x.retired&&x.login_id!==fromLogin&&x.role!=="admin";});
+  var to=await hoPickForm({login_id:fromLogin,name:fromName},list);if(!to)return false;
+  var r=await SB.rpc("create_handover",{p_from:fromLogin,p_to:to});
+  if(r.error){uiAlert(errMsg(r.error));return false;}
+  var tn=(USERS.find(function(x){return x.login_id===to;})||{}).name||to;
+  toast(fromName+" → "+tn+" 인수인계를 시작했어요.");try{WH.at=0;}catch(e){}
+  return true;
+}
+async function hoAfterRetire(u){
+  if(!(SESS&&SESS.role==="admin"))return;
+  await hoCreate(u.login_id,u.name);
+  try{rAdm();}catch(e){}
+}
+/* 후임자: 공지 탭 맨 위 체크리스트 */
+async function rHandoverMine(){
+  var wrap=document.querySelector("#NOTICEP .ct");if(!wrap||!SESS)return;
+  var r=await SB.from("handovers").select("*").eq("to_login",SESS.id).is("done_at",null).order("created_at",{ascending:false});
+  var box=el("hoMine");
+  if(r.error||!r.data||!r.data.length){if(box)box.remove();return;}
+  if(!box){box=document.createElement("div");box.id="hoMine";wrap.insertBefore(box,wrap.firstChild);}
+  box.innerHTML=r.data.map(function(h){var it=h.items||[],dn=it.filter(function(x){return x.done;}).length;
+    return "<div class='hocard'><div class='hoh'><b>🧾 인수인계 체크리스트</b><span>"+esc(h.from_name||h.from_login)+" → "+esc(h.to_name||h.to_login)+(h.branches&&h.branches.length?" · "+esc(h.branches.join("·")):"")+" · <b>"+dn+"/"+it.length+"</b></span></div>"
+      +"<div class='hobar'><i style='width:"+(it.length?Math.round(dn/it.length*100):0)+"%'></i></div>"
+      +it.map(function(x,i){return "<label class='hoi"+(x.done?" ok":"")+"'><input type='checkbox' data-ho='"+h.id+"' data-i='"+i+"'"+(x.done?" checked":"")+"> "+esc(x.t)+"</label>";}).join("")
+      +"<div class='mut' style='font-size:11.5px;margin-top:6px'>다 체크하면 이 카드는 사라지고 본사에 완료로 표시돼요. 모르는 건 김영석 파트장에게 물어보세요.</div></div>";}).join("");
+  box.querySelectorAll("input[data-ho]").forEach(function(c){c.addEventListener("change",async function(){
+    var t=this;t.disabled=true;var x=await SB.rpc("toggle_handover_item",{p_id:+t.getAttribute("data-ho"),p_idx:+t.getAttribute("data-i"),p_done:t.checked});t.disabled=false;
+    if(x.error){t.checked=!t.checked;uiAlert(errMsg(x.error));return;}
+    rHandoverMine();
+  });});
+}
+var _rNoticeTab29=rNoticeTab;
+rNoticeTab=async function(){var x=await _rNoticeTab29.apply(this,arguments);try{await rHandoverMine();}catch(e){}return x;};
+/* 본사: 관리 탭 '검토가 필요한 항목' 안에 진행 현황 */
+async function rHandoverStatus(){
+  var sec=el("admReview");if(!sec||!isHQ())return;
+  var host=sec.querySelector(".asbody")||sec;
+  var r=await SB.from("handovers").select("*").order("created_at",{ascending:false}).limit(20);
+  var box=el("hoBox");
+  if(r.error){if(box)box.remove();return;}
+  if(!box){box=document.createElement("div");box.id="hoBox";box.style.marginTop="14px";host.appendChild(box);}
+  var rows=r.data||[],ing=rows.filter(function(h){return !h.done_at;}).length;
+  box.innerHTML="<div class='asect' style='font-size:13px'>🧾 인수인계 현황 <span class='pill "+(ing?"p-ing":"p-done")+"'>"+(ing?"진행 중 "+ing+"건":"진행 중 없음")+"</span>"
+   +(SESS&&SESS.role==="admin"?" <button class='tbo' id='hoNew' style='padding:3px 10px;font-size:11.5px;width:auto;margin-left:6px'>＋ 인수인계 만들기</button>":"")+"</div>"
+   +(rows.length?"<div class='tblw'><table class='tbl'><tr><th>퇴사자 → 후임</th><th>지점</th><th>진행</th><th>시작</th></tr>"
+   +rows.map(function(h){var it=h.items||[],dn=it.filter(function(x){return x.done;}).length;
+      return "<tr><td>"+esc((h.from_name||h.from_login)+" → "+(h.to_name||h.to_login))+"</td><td>"+esc((h.branches||[]).join("·")||"-")+"</td><td>"+(h.done_at?"<span class='pill p-done'>완료</span>":dn+"/"+it.length+(dn<it.length?" <span class='mut' style='font-size:11px'>(남은 것: "+esc(it.filter(function(x){return !x.done;}).slice(0,2).map(function(x){return x.t.split(" (")[0];}).join(", "))+(it.length-dn>2?" 외":"")+")</span>":""))+"</td><td>"+esc(new Date(h.created_at).toLocaleDateString("ko-KR"))+"</td></tr>";}).join("")+"</table></div>"
+   :"<div class='mut' style='font-size:12px'>퇴사 처리할 때 후임을 고르면 여기에 진행 상황이 보여요.</div>");
+  var nb=el("hoNew");if(nb)nb.addEventListener("click",async function(){
+    if(!USERS.length){var r0=await api("users.list");if(r0.ok)USERS=r0.users||[];}
+    var ret=USERS.filter(function(x){return x.retired;});
+    if(!ret.length){uiAlert("퇴사 처리된 계정이 없어요.");return;}
+    var ov=document.createElement("div");ov.className="ov on uidlg";
+    ov.innerHTML="<div class='md'><h3 style='margin:0 0 10px'>🧾 인수인계 만들기</h3><div class='fd'><label>퇴사한 사람</label><select id='hoFr'>"+ret.map(function(x){return "<option value='"+esc(x.login_id)+"'>"+esc(x.name+" ("+x.login_id+")")+"</option>";}).join("")+"</select></div><div class='mbtns'><button class='bcancel'>닫기</button><button class='bsave'>다음</button></div></div>";
+    document.body.appendChild(ov);
+    ov.querySelector(".bcancel").addEventListener("click",function(){ov.remove();});
+    ov.querySelector(".bsave").addEventListener("click",async function(){var f=ov.querySelector("#hoFr").value,fu=ret.find(function(x){return x.login_id===f;});ov.remove();if(await hoCreate(f,fu?fu.name:f))rHandoverStatus();});
+  });
+}
+var _rReview29=rReview;
+rReview=function(){var x=_rReview29.apply(this,arguments);try{rHandoverStatus();}catch(e){}return x;};
+(function(){var st=document.createElement("style");st.textContent="#hoMine{margin-bottom:16px}.hocard{background:#fffbea;border:2px solid #e0b400;border-radius:14px;padding:12px 14px;margin-bottom:10px}.hoh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px}.hoh span{font-size:12px;color:#6b5a00}.hobar{height:6px;background:#f1e7bd;border-radius:4px;overflow:hidden;margin-bottom:8px}.hobar i{display:block;height:100%;background:#115A2F}.hoi{display:block;padding:6px 4px;font-size:13.5px;border-bottom:.5px solid rgba(0,0,0,.06);cursor:pointer}.hoi input{width:auto!important;margin-right:6px}.hoi.ok{color:#8a877f;text-decoration:line-through}";document.head.appendChild(st);})();
 </script>
 </body></html>
