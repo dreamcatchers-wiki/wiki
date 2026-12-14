@@ -6067,5 +6067,67 @@ function goHome(){
   txt.addEventListener("click",goHome);hb.addEventListener("click",function(e){e.stopPropagation();goHome();});
   var st=document.createElement("style");st.textContent=".hdr .hbr{display:flex;align-items:center;gap:10px;min-width:0}.hdr .hbrt{cursor:pointer;min-width:0;-webkit-tap-highlight-color:transparent}.hdr .hbrt:active{opacity:.7}#homeBtn{flex-shrink:0;padding:5px 10px;font-size:12px}@media(max-width:600px){.hdr .hbr{flex:0 0 auto!important;overflow:visible!important;gap:0}.hdr .hbrt{display:none}#homeBtn{padding:4px 8px;font-size:11.5px}.hdr .hbtns{min-width:0}.hdr .hbtns #ubg{display:none}}";document.head.appendChild(st);
 })();
+
+/* ══ v33: 공지 대상 고르기 — 전사 / 본사만 / 특정 지점(그 지점 매니저 + 본사) ══ */
+function ntBranchNames(){var a=[];(APP.branches||[]).forEach(function(b){if(b&&b.name&&b.name!=="지점 공통사항"&&a.indexOf(b.name)<0)a.push(b.name);});return a;}
+function ntAudLabel(x){if(!x||!x.audience||x.audience==="all")return "";if(x.audience==="hq")return "본사만";return (x.target_branches||[]).join("·");}
+var _ntWho33=ntWho;
+ntWho=function(x){var w=_ntWho33.apply(this,arguments);var a=ntAudLabel(x);return a?w+" · 대상: "+a:w;};
+function ntAudUI(){
+  var body=el("ntBody");if(!body||el("ntAud"))return;
+  var fd=body.closest(".fd")||body.parentNode;
+  var d=document.createElement("div");d.className="fd";d.id="ntAud";
+  d.innerHTML="<label style='font-weight:600'>누구에게 공지할까요? <span style='color:#c0392b'>(꼭 골라 주세요)</span></label>"
+   +"<div class='ntaud'><label><input type='radio' name='ntAudR' value='all'> <b>전사</b><small>직영점 매니저 포함 모두</small></label>"
+   +"<label><input type='radio' name='ntAudR' value='hq'> <b>본사만</b><small>본사 직원·대표</small></label>"
+   +"<label><input type='radio' name='ntAudR' value='branches'> <b>특정 지점</b><small>고른 지점 매니저 + 본사</small></label></div>"
+   +"<div id='ntAudBr' style='display:none;margin-top:6px'>"+ntBranchNames().map(function(n){return "<label class='ntbr'><input type='checkbox' value='"+esc(n)+"'> "+esc(n)+"</label>";}).join("")+"</div>";
+  fd.parentNode.insertBefore(d,fd.nextSibling);
+  d.querySelectorAll("input[name=ntAudR]").forEach(function(r){r.addEventListener("change",function(){var bx=el("ntAudBr");if(this.value==="branches"&&!bx.querySelector("input"))bx.innerHTML=ntBranchNames().map(function(n){return "<label class='ntbr'><input type='checkbox' value='"+esc(n)+"'> "+esc(n)+"</label>";}).join("")||"<span class='mut'>지점 목록을 불러오지 못했어요. 새로고침 후 다시 해 주세요.</span>";bx.style.display=this.value==="branches"?"":"none";});});
+}
+function ntAudGet(){
+  var r=document.querySelector("input[name=ntAudR]:checked");if(!r)return null;
+  var br=[].slice.call(document.querySelectorAll("#ntAudBr input:checked")).map(function(x){return x.value;});
+  return {aud:r.value,br:br};
+}
+async function postNotice(){
+  var t=el("ntTitle").value.trim(),b=el("ntBody").value.trim();
+  if(!t){uiAlert("공지 제목을 입력해 주세요.");return;}
+  var A=ntAudGet();
+  if(!A){uiAlert("누구에게 공지할지 골라 주세요.\n(전사 / 본사만 / 특정 지점)");return;}
+  if(A.aud==="branches"&&!A.br.length){uiAlert("공지할 지점을 하나 이상 골라 주세요.");return;}
+  var who=A.aud==="all"?"모든 직원(직영점 매니저 포함)":A.aud==="hq"?"본사 직원·대표":A.br.join(", ")+" 매니저와 본사 직원";
+  if(!(await uiConfirm(who+"에게 공지합니다."+(NT_FILES.length?"\n· 첨부 "+NT_FILES.length+"개도 함께 올라갑니다.":"")+"\n· 대상자만 공지를 볼 수 있고, 다음 접속 때 확인 창이 뜹니다.")))return;
+  var btn=el("ntPost");if(btn)btn.disabled=true;
+  var up=[],stat=el("ntFileList");
+  for(var i=0;i<NT_FILES.length;i++){
+    if(stat)stat.innerHTML="<span class='mut'>첨부 올리는 중… ("+(i+1)+"/"+NT_FILES.length+")</span>";
+    var f=await ntShrink(NT_FILES[i]);
+    var path="all/notice/"+Date.now()+"_"+Math.random().toString(36).slice(2,7)+"_"+safeName(f.name);
+    var r=await SB.storage.from(BUCKET).upload(path,f,{contentType:f.type||"application/octet-stream",upsert:false});
+    if(r.error){
+      if(up.length)try{await SB.storage.from(BUCKET).remove(up.map(function(x){return x.path;}));}catch(e){}
+      if(btn)btn.disabled=false;ntRenderPick();uiAlert("첨부를 올리지 못했어요: "+f.name+"\n("+r.error.message+")");return;
+    }
+    up.push({path:path,name:f.name,size:f.size,image:/^image\//.test(f.type)});
+  }
+  var id;
+  try{id=await rpc("create_notice",{p_title:t,p_body:b,p_files:up,p_audience:A.aud,p_branches:A.br});}
+  catch(e){
+    if(up.length)try{await SB.storage.from(BUCKET).remove(up.map(function(x){return x.path;}));}catch(e2){}
+    if(btn)btn.disabled=false;ntRenderPick();uiAlert(String(e&&e.message||e).indexOf("NO_BRANCH")>-1?"공지할 지점을 골라 주세요.":errMsg(e));return;
+  }
+  if(btn)btn.disabled=false;
+  notify("notice",id);
+  NT_FILES=[];ntRenderPick();
+  el("ntTitle").value="";el("ntBody").value="";
+  document.querySelectorAll("input[name=ntAudR]").forEach(function(x){x.checked=false;});document.querySelectorAll("#ntAudBr input").forEach(function(x){x.checked=false;});el("ntAudBr").style.display="none";
+  toast("공지를 올렸어요.");rNotices();
+}
+(function(){
+  var st=document.createElement("style");st.textContent=".ntaud{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}.ntaud label{flex:1 1 150px;border:1.5px solid #ddd;border-radius:10px;padding:8px 10px;cursor:pointer;display:block}.ntaud label:has(input:checked){border-color:#115A2F;background:#eef6f1}.ntaud small{display:block;font-size:11px;color:#6b6862;margin-top:2px}.ntaud input,.ntbr input{width:auto!important;display:inline-block;margin:0 4px 0 0}.ntbr{display:inline-block;margin:3px 10px 3px 0;font-size:13px;cursor:pointer}";document.head.appendChild(st);
+  ntAudUI();
+  var p=document.querySelector("#admNotice p.mut");if(p)p.textContent="공지 대상을 고르면 그 사람들만 공지를 봐요. 특정 지점 공지는 그 지점 매니저와 본사 직원이 봐요. 누가 읽었는지는 아래에 표시됩니다.";
+})();
 </script>
 </body></html>
