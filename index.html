@@ -5909,5 +5909,40 @@ rWorkTL=function(){
    +".calcell .calchip.calm.cal-ev{border-left:3px solid #5b2a86}";
   document.head.appendChild(st);
 })();
+
+/* ══ v28: 퀴즈 풀이 기록에서 AI가 틀린 문제 바로잡기 (본사) ══ */
+var QZ_DATA={};
+var _qzRowsHtml28=qzRowsHtml;
+qzRowsHtml=function(list,showWho){(list||[]).forEach(function(a){QZ_DATA[a.id]=a;});return _qzRowsHtml28.apply(this,arguments);};
+var _qzDetailHtml28=qzDetailHtml;
+qzDetailHtml=function(a){
+  var h=_qzDetailHtml28.apply(this,arguments);
+  if(!isHQ()||a.id==null)return h;
+  var i=0;
+  return h.replace(/<div class='qzlq'>/g,function(m){var k=i++;return "<div class='qzlq' style='position:relative'><button class='tbo qzfixb' data-a='"+a.id+"' data-i='"+k+"'>✏️ 바로잡기</button>";});
+};
+function qzFixForm(aid,qi){
+  var a=QZ_DATA[aid],d=a&&(a.detail||[])[qi];if(!d)return;
+  var ov=document.createElement("div");ov.className="ov on uidlg";
+  ov.innerHTML="<div class='md' style='max-width:620px'><h3 style='margin:0 0 6px'>✏️ 퀴즈 문제 바로잡기</h3>"
+   +"<div class='mut' style='font-size:12px;margin-bottom:8px'>퀴즈는 FAQ로 AI가 만들어요. 맞는 정답을 고르고 설명을 적으면, 위키에서 고칠 FAQ를 찾아 바로 고칠 수 있어요.</div>"
+   +"<div class='repq' style='margin-bottom:8px'><b>"+esc(d.q)+"</b></div>"
+   +"<div class='fd'><label>실제로 맞는 정답</label><div id='qzfOpts'>"+(d.options||[]).map(function(o,oi){return "<label class='qzfo'><input type='radio' name='qzfA' value='"+oi+"'"+(oi===d.answer?" checked":"")+"> "+esc(o)+(oi===d.answer?" <span class='mut'>(AI 정답)</span>":"")+"</label>";}).join("")
+   +"<label class='qzfo'><input type='radio' name='qzfA' value='-1'> 보기 중에 맞는 답이 없음 / 문제 자체가 이상함</label></div></div>"
+   +"<div class='fd'><label>맞는 내용 (위키 기준이 될 문장)</label><textarea id='qzfT' rows='3' placeholder='예: 계약 시작 7~13일 전 취소는 보증금 전액을 돌려준다.'></textarea></div>"
+   +"<div class='mbtns'><button class='bcancel'>닫기</button><button class='bsave'>🔍 위키에서 고칠 곳 찾기</button></div></div>";
+  document.body.appendChild(ov);
+  ov.querySelector(".bcancel").addEventListener("click",function(){ov.remove();});
+  ov.querySelector(".bsave").addEventListener("click",function(){
+    var pick=+((ov.querySelector("input[name=qzfA]:checked")||{}).value),t=ov.querySelector("#qzfT").value.trim();
+    if(!t&&pick===d.answer){uiAlert("무엇이 틀렸는지, 맞는 내용을 적어 주세요.");return;}
+    var right=pick>=0?(d.options||[])[pick]:"";
+    var content=(pick>=0&&pick!==d.answer?"맞는 정답은 '"+right+"'입니다. ":"")+(pick<0?"퀴즈 문제나 보기가 잘못됐습니다. ":"")+t;
+    ov.remove();
+    openFixLocate({question:"[신입교육 퀴즈] "+d.q+"\n보기: "+(d.options||[]).join(" / "),answer:"AI가 정한 정답: "+((d.options||[])[d.answer]||"")+(d.explain?"\n해설: "+d.explain:""),content:content,reply:content});
+  });
+}
+document.addEventListener("click",function(e){var b=e.target&&e.target.closest&&e.target.closest(".qzfixb");if(!b)return;e.stopPropagation();qzFixForm(b.getAttribute("data-a"),+b.getAttribute("data-i"));},true);
+(function(){var st=document.createElement("style");st.textContent=".qzfixb{float:right;padding:3px 9px;font-size:11.5px;width:auto;margin-left:6px}.qzfo{display:block;padding:6px 8px;border:1px solid #e4e2dc;border-radius:8px;margin-bottom:5px;cursor:pointer;font-size:13px}.qzfo input{width:auto!important;margin-right:6px}.qzfo:has(input:checked){border-color:#115A2F;background:#eef6f1}#qzfT{width:100%;box-sizing:border-box}";document.head.appendChild(st);})();
 </script>
 </body></html>
