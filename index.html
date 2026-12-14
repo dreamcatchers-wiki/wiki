@@ -525,7 +525,7 @@ button.fdl{border:none;cursor:pointer;font-family:inherit}
 <div class="card2"><div class="asect">✍️ 연차·대체휴무 신청</div>
 <div class="lvform">
 <div class="fd"><label>종류</label><select id="lvKind"><option>연차</option><option>오전반차</option><option>오후반차</option><option>대체휴무</option></select></div>
-<div class="fd" id="lvSubWrap" style="display:none;flex:1 1 100%"><label>주말·공휴일에 근무한 날</label><input id="lvSubWork" type="date"/><div class="mut" style="font-size:11.5px;margin-top:4px">주말 근무 1일 → 평일 1일 대체휴무 (연차에서 빠지지 않아요). 아래에 쉴 평일 하루를 골라 주세요.</div></div>
+<div class="fd" id="lvSubWrap" style="display:none;flex:1 1 100%"><label>주말·공휴일에 근무한 날</label><input id="lvSubWork" type="date"/><div class="mut" style="font-size:11.5px;margin-top:4px">주말 근무 1일 → 평일 1일 대체휴무 (연차에서 빠지지 않아요). 아래에 쉴 평일 하루를 고르고, 사유에 "주말근무(워크샵)"처럼 적어 주세요. 대표 승인 후 확정돼요.</div></div>
 <div class="fd" style="flex:1 1 100%"><label>날짜 (여러 기간은 "+ 기간 추가")</label>
 <div id="lvPeriods"><div class="lvp"><input class="lvps" id="lvStart" type="date"/><span class="lvsep">~</span><input class="lvpe" id="lvEnd" type="date"/><button class="eb lvpx" title="이 기간 빼기">✕</button></div></div>
 <button class="tbo" id="lvAddPeriod" style="margin-top:6px;font-size:12px;padding:6px 12px">+ 기간 추가</button>
@@ -5775,7 +5775,8 @@ function openPhrases(q0){
 /* ══ v23: 대체휴무 신청 (주말·공휴일 근무 1일 → 평일 1일, 연차 차감 없음) ══ */
 (function(){
   var k=el("lvKind");if(!k)return;
-  function sync(){var sub=k.value==="대체휴무";var w=el("lvSubWrap");if(w)w.style.display=sub?"":"none";var ap=el("lvAddPeriod");if(ap)ap.style.display=sub?"none":"";
+  var rs=el("lvReason"),rph=rs?rs.placeholder:"";
+  function sync(){var sub=k.value==="대체휴무";var w=el("lvSubWrap");if(w)w.style.display=sub?"":"none";var ap=el("lvAddPeriod");if(ap)ap.style.display=sub?"none":"";if(rs)rs.placeholder=sub?"사유 (필수) 예: 주말근무(워크샵), 주말 행사 지원":rph;
     if(sub)lvRows().forEach(function(r,i){if(i>0)r.remove();});}
   k.addEventListener("change",sync);
   var b=el("lvApply");
@@ -5785,6 +5786,7 @@ function openPhrases(q0){
     var r0=lvRows()[0],d=r0&&r0.querySelector(".lvps").value,w=el("lvSubWork").value,why=el("lvReason").value.trim();
     if(!w){uiAlert("주말·공휴일에 근무한 날을 골라 주세요.");return;}
     if(!d){uiAlert("대체휴무로 쉴 평일을 골라 주세요.");return;}
+    if(!why){uiAlert("사유를 적어 주세요.\n예: 주말근무(워크샵), 주말 행사 지원");el("lvReason").focus();return;}
     b.disabled=true;var id;
     try{id=await rpc("sub_leave_apply",{p_date:d,p_work_date:w,p_reason:why});}catch(x){b.disabled=false;uiAlert(errMsg(x));return;}
     b.disabled=false;el("lvReason").value="";el("lvSubWork").value="";r0.querySelector(".lvps").value="";try{lvPreview();}catch(e){}
