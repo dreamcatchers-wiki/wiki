@@ -6589,5 +6589,7 @@ updateBadges=async function(){
   t.style.display=(SESS&&(SESS.hq||depBranches().length))?"":"none";
   if(typeof tabsLayout==="function")tabsLayout();
 };
+/* v36a: 정산 계산기 라디오·체크박스 정렬 */
+(function(){var st=document.createElement("style");st.textContent="#dpKinds .depkind{display:inline-flex;align-items:center;gap:5px;margin:0;width:auto}.depkind input,.depck input{width:auto!important;flex:0 0 auto;margin:0!important}.depg .depck{grid-column:1/-1;display:flex;align-items:center;gap:6px;margin:2px 0 8px}.depck small{margin-left:2px}.depg .fd{display:flex;flex-direction:column;justify-content:flex-end}";document.head.appendChild(st);})();
 </script>
 </body></html>
