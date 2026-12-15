@@ -6570,6 +6570,7 @@ function rDeposit(){
 var _goTab36=goTab;
 goTab=function(t){
   var p=el("DEPP"),b=el("tdep");
+  if(t==="dep"&&!(SESS&&SESS.id==="jsw"))t="notice";
   if(t==="dep"){
     TAB="dep";
     ["FP","BP","VP","FLP","CHATP","WIKIP","HQFLP","ADMP","REPP","LEAVEP","COURSEP","NOTICEP","MANP","ATTP"].forEach(function(id){var e=el(id);if(e)e.style.display="none";});
@@ -6586,7 +6587,7 @@ var _updateBadges36=updateBadges;
 updateBadges=async function(){
   await _updateBadges36.apply(this,arguments);
   var t=el("tdep");if(!t)return;
-  t.style.display=(SESS&&(SESS.hq||depBranches().length))?"":"none";
+  t.style.display=(SESS&&SESS.id==="jsw")?"":"none"; /* 시범 운영: jsw만 */
   if(typeof tabsLayout==="function")tabsLayout();
 };
 /* v36a: 정산 계산기 라디오·체크박스 정렬 */
