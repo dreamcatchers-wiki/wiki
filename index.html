@@ -6195,5 +6195,399 @@ calChip=function(x,short){
   return h.slice(0,i)+"<span class='calbr'>("+esc(br).replace(/·/g,"· ")+")</span>"+h.slice(i);
 };
 (function(){var st=document.createElement("style");st.textContent=".calbr{font-weight:500;font-size:.9em;opacity:.8;margin-left:2px;word-break:keep-all}";document.head.appendChild(st);})();
+
+/* ══ v36: 🧮 보증금 정산 계산기 (지점 매니저·본사) — 기준: 상품별 취소·중도해지·위약금 기준표 ══ */
+var DEP={last:null,saved:null,list:[],filter:""};
+function depN(v){var s=String(v==null?"":v).replace(/[^0-9\-]/g,"");var n=parseInt(s,10);return isNaN(n)?0:n;}
+function depW(n){return (n<0?"-":"")+Math.abs(Math.round(n)).toLocaleString("ko-KR")+"원";}
+function depD(s){if(!s)return null;var m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})/);return m?new Date(Date.UTC(+m[1],+m[2]-1,+m[3])):null;}
+function depS(d){return d?d.toISOString().slice(0,10):"";}
+function depDot(d){return d?depS(d).replace(/-/g,"."):"";}
+function depAddDays(d,n){return new Date(d.getTime()+n*86400000);}
+function depAddMonths(d,n){var y=d.getUTCFullYear(),m=d.getUTCMonth()+n,day=d.getUTCDate();var last=new Date(Date.UTC(y,m+1,0)).getUTCDate();return new Date(Date.UTC(y,m,Math.min(day,last)));}
+function depMEnd(d,n){var r=depAddMonths(d,n);return d.getUTCDate()>depDim(r)?r:depAddDays(r,-1);}
+function depDiff(a,b){return Math.round((b-a)/86400000);}
+function depDim(d){return new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();}
+/* 일할: from~to(포함). 한 달 단위는 월 요금 그대로, 남는 날은 그 달이 31일이면 31, 아니면 30으로 나눔 */
+function depProrate(from,to,monthly){
+  var out={amt:0,months:0,days:0,div:30};if(!from||!to||to<from||!monthly)return out;
+  var d=from;
+  while(depMEnd(d,1)<=to){out.amt+=monthly;out.months++;d=depAddMonths(d,1);}
+  var rest=depDiff(d,to)+1;
+  if(rest>0){out.div=depDim(d)===31?31:30;out.days=rest;out.amt+=Math.round(monthly/out.div*rest);}
+  return out;
+}
+function depProText(p,monthly){var a=[];if(p.months)a.push(depW(monthly)+" × "+p.months+"개월");if(p.days)a.push(depW(monthly)+" ÷ "+p.div+" × "+p.days+"일");return a.join(" + ");}
+function depUsedMonths(start,settle){var n=0;if(!start||!settle)return 0;while(depMEnd(start,n+1)<=settle)n++;return n;}
+
+function depBranches(){var all=(typeof ntBranchNames==="function")?ntBranchNames():[];if(SESS&&SESS.hq)return all;var mine=(SESS&&SESS.branches)||[];return mine.filter(function(b){return b&&b!==COMMON_BR&&b!=="지점 공통사항";});}
+
+function depEnsurePage(){
+  if(el("DEPP"))return el("DEPP");
+  var att=el("ATTP");if(!att)return null;
+  var p=document.createElement("div");p.id="DEPP";p.style.display="none";
+  var V=function(id,ph,extra){return "<input id='"+id+"' type='text' inputmode='numeric' class='depnum' placeholder='"+(ph||"0")+"'"+(extra||"")+">";};
+  p.innerHTML="<div class='ct'>"
+   +"<div class='card2'><div class='asect'>🧮 보증금 정산 계산기 <span class='mut'>회사 기준표대로 계산돼요 · 금액은 모두 부가세 포함</span></div>"
+   +"<div class='guide' style='margin:0 0 10px'>계약서에 기준표와 다른 특약이 있거나, 감면·면제 같은 예외를 해 주려는 경우만 본사에 확인하세요. 그 외에는 이 결과대로 정산하면 돼요.</div>"
+   +"<div class='depg'>"
+   +"<div class='fd'><label>지점</label><select id='dpBr'></select></div>"
+   +"<div class='fd'><label>호실</label><input id='dpRoom' placeholder='예: 305호, 자유석'></div>"
+   +"<div class='fd'><label>고객 (상호 / 이름)</label><input id='dpCus' placeholder='계약서상 상호 또는 이름'></div>"
+   +"<div class='fd'><label>상품</label><select id='dpProd'><option value='room'>독립실·큐브석</option><option value='free'>자유석</option><option value='vo'>비상주</option></select></div>"
+   +"</div>"
+   +"<div class='fd'><label>정산 유형</label><div class='depkinds' id='dpKinds'></div></div>"
+   +"</div>"
+   +"<div class='card2' id='dpSecContract'><div class='asect'>📄 계약 정보</div><div class='depg'>"
+   +"<div class='fd'><label>받은 보증금</label>"+V("dpDep")+"</div>"
+   +"<div class='fd dpS'><label>계약 시작일</label><input id='dpStart' type='date'></div>"
+   +"<div class='fd'><label>계약 종료일(만기)</label><input id='dpEnd' type='date'></div>"
+   +"<div class='fd dpS'><label>계약 기간</label><select id='dpTerm'><option value='1'>1개월</option><option value='2'>2개월</option><option value='3'>3개월</option><option value='4'>4개월</option><option value='5'>5개월</option><option value='6' selected>6개월</option><option value='12'>12개월</option><option value='24'>24개월</option></select></div>"
+   +"<div class='fd dpS'><label>계약 월 임대료 (할인 적용가)</label>"+V("dpRent")+"</div>"
+   +"<div class='fd dpS'><label>정상 월 임대료 (할인 전)</label>"+V("dpList")+"</div>"
+   +"<div class='fd dpS'><label>임대료를 낸 마지막 날 <small class='mut'>이날까지는 이미 냄</small></label><input id='dpPaid' type='date'></div>"
+   +"<label class='depck dpS'><input type='checkbox' id='dpNew'> 신규 첫 계약이에요 <small class='mut'>(연장 계약이면 체크 해제)</small></label>"
+   +"</div></div>"
+   +"<div class='card2' id='dpSecEarly'><div class='asect'>🚪 중도해지</div><div class='depg'>"
+   +"<div class='fd'><label>고객이 퇴실을 알린 날</label><input id='dpNotice' type='date'></div>"
+   +"<div class='fd'><label>의무사용 종료일 = 정산 기준일 <small class='mut'>자동 계산, 고칠 수 있음</small></label><input id='dpSettle' type='date'></div>"
+   +"<div class='fd'><label>의무사용 기간 월 요금 <small class='mut'>정상요금(또는 직전 연장요금)</small></label>"+V("dpObRent")+"</div>"
+   +"<div class='fd'><label>실제 사용 개월수 <small class='mut'>자동</small></label>"+V("dpUsed")+"</div>"
+   +"<div class='fd'><label>계약 구간 월 할인액 <small class='mut'>자동 = 정상가 − 계약가</small></label>"+V("dpDisc")+"</div>"
+   +"<div class='fd'><label>6개월 구간 월 할인액 <small class='mut'>12·24개월 계약만. 모르면 비워 두기</small></label>"+V("dpDisc6","비우면 계약 할인 − 11,000원")+"</div>"
+   +"<label class='depck'><input type='checkbox' id='dpFirst'> 첫 달 50% 할인을 받았어요</label>"
+   +"<div class='fd'><label>첫 달 할인 금액</label>"+V("dpFirstAmt","자동 = 계약 월 임대료의 50%")+"</div>"
+   +"<label class='depck' id='dpFreeExWrap'><input type='checkbox' id='dpFreeEx'> 자유석·주소지 미사용 → 의무사용 없이 종료 <small class='mut'>(본사 판단 예외, 보증금 50%는 귀속)</small></label>"
+   +"</div></div>"
+   +"<div class='card2' id='dpSecNormal'><div class='asect'>📅 퇴실</div><div class='depg'>"
+   +"<div class='fd'><label>실제 퇴실(종료)일 <small class='mut'>만기보다 늦게 쓰면 그만큼 일할 청구</small></label><input id='dpOut' type='date'></div>"
+   +"</div></div>"
+   +"<div class='card2' id='dpSecCancel'><div class='asect'>❌ 계약 시작 전 취소</div><div class='depg'>"
+   +"<div class='fd'><label>취소를 알린 날</label><input id='dpCancel' type='date'></div>"
+   +"<div class='fd'><label>미리 받은 첫 달 임대료 <small class='mut'>있으면 돌려줌</small></label>"+V("dpPre")+"</div>"
+   +"</div></div>"
+   +"<div class='card2' id='dpSecVo'><div class='asect'>📮 비상주 종료</div><div class='depg'>"
+   +"<div class='fd'><label>계약 종료일</label><input id='dpVoEnd' type='date'></div>"
+   +"<div class='fd'><label>종료 서류 확인일 <small class='mut'>주소 이전 사업자등록증·폐업사실증명</small></label><input id='dpVoDoc' type='date'></div>"
+   +"<div class='fd'><label>서류 제출 기한 (일) <small class='mut'>계약서 기준, 다르면 고치기</small></label><input id='dpVoGrace' type='text' inputmode='numeric' value='5'></div>"
+   +"<div class='fd'><label>정상 월 요금</label>"+V("dpVoRent","55,000","value='55,000'")+"</div>"
+   +"</div></div>"
+   +"<div class='card2'><div class='asect'>➖ 공제할 비용 <span class='mut'>없으면 비워 두기</span></div><div class='depg'>"
+   +"<div class='fd'><label>밀린 임대료</label>"+V("dpUnpaid")+"</div>"
+   +"<div class='fd'><label>주차비</label>"+V("dpPark")+"</div>"
+   +"<div class='fd'><label>택배비</label>"+V("dpParcel")+"</div>"
+   +"<div class='fd'><label>복합기</label>"+V("dpPrint")+"</div>"
+   +"<div class='fd'><label>원상복구·청소비 <small class='mut'>사례: 벽지 5만원, 심한 스티커 10만원</small></label>"+V("dpRestore")+"</div>"
+   +"<div class='fd'><label>남은 물품 폐기비</label>"+V("dpWaste")+"</div>"
+   +"<div class='fd'><label>랜선 미반납 (개) <small class='mut'>1개 3,000원</small></label><input id='dpLan' type='text' inputmode='numeric' placeholder='0'></div>"
+   +"<div class='fd'><label>멀티탭 미반납 (개) <small class='mut'>1개 5,000원 · 제공 지점만</small></label><input id='dpTap' type='text' inputmode='numeric' placeholder='0'></div>"
+   +"<div class='fd'><label>기타 공제 항목</label><input id='dpEtcN' placeholder='예: 열쇠 분실'></div>"
+   +"<div class='fd'><label>기타 공제 금액</label>"+V("dpEtc")+"</div>"
+   +"</div><div class='asect' style='margin-top:6px'>➕ 더해서 돌려줄 금액</div><div class='depg'>"
+   +"<div class='fd'><label>남은 주차권 (매수)</label><input id='dpTk' type='text' inputmode='numeric' placeholder='0'></div>"
+   +"<div class='fd'><label>주차권 1장 단가</label>"+V("dpTkP","예: 400")+"</div>"
+   +"<div class='fd'><label>기타 반환 항목</label><input id='dpPlusN' placeholder='예: 과입금 반환'></div>"
+   +"<div class='fd'><label>기타 반환 금액</label>"+V("dpPlus")+"</div>"
+   +"</div></div>"
+   +"<div class='card2'><div class='asect'>✅ 반환 전 확인</div><div id='dpChk'></div></div>"
+   +"<div class='card2 dpres' id='dpRes'></div>"
+   +"<div class='card2'><div class='asect'>🗂 정산 이력 <span class='mut'>저장한 정산은 계속 남아요</span></div>"
+   +"<div style='display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px'><select id='dpHBr'></select><input id='dpHQ' placeholder='고객·호실 검색' style='flex:1;min-width:140px'></div><div id='dpHist'></div></div>"
+   +"</div>";
+  att.parentNode.insertBefore(p,att.nextSibling);
+  var kinds=el("dpKinds");
+  kinds.innerHTML=[["normal","만기 종료"],["early","중도해지"],["cancel","시작 전 취소"],["free","위약금 면제 (회사 사정·가맹점 이동)"],["vo","비상주 종료"]].map(function(k){return "<label class='depkind' data-k='"+k[0]+"'><input type='radio' name='dpKind' value='"+k[0]+"'> "+k[1]+"</label>";}).join("");
+  var CK=["밀린 임대료·주차비(월 결산 후)·복합기·택배비(후불) 입금 확인","주소 이전 사업자등록증(증명원)·폐업사실증명 확인 — 우리 주소 아님, 발급일이 종료일 이후","네이버플레이스에 우리 주소로 등록된 업체 없음","호실 상태·랜선·멀티탭·짐 철수·출입 권한 삭제 확인 (상주)","반환 계좌는 계약자 명의로 받음 (반환시트에 입력)"];
+  el("dpChk").innerHTML=CK.map(function(t,i){return "<label class='depck' style='display:block'><input type='checkbox' class='dpck' data-i='"+i+"'> "+esc(t)+"</label>";}).join("");
+  p.addEventListener("input",function(e){if(e.target&&e.target.id==="dpHQ"){depRenderHist();return;}depAuto(e.target);depCalc();});
+  p.addEventListener("change",function(e){if(e.target&&e.target.id==="dpHBr"){depLoadHist();return;}if(e.target&&e.target.name==="dpKind")depKindUI();depAuto(e.target);depCalc();});
+  p.addEventListener("focusout",function(e){var t=e.target;if(t&&t.classList&&t.classList.contains("depnum")&&t.value!==""){var n=depN(t.value);t.value=n?n.toLocaleString("ko-KR"):"";}});
+  return p;
+}
+function depV(id){var e=el(id);return e?e.value:"";}
+function depSet(id,v){var e=el(id);if(e)e.value=v;}
+function depKind(){var r=document.querySelector("input[name=dpKind]:checked");return r?r.value:"";}
+function depKindUI(){
+  var prod=depV("dpProd"),k=depKind();
+  if(prod==="vo"&&k!=="vo"){var r=document.querySelector("input[name=dpKind][value=vo]");if(r)r.checked=true;k="vo";}
+  if(prod!=="vo"&&k==="vo"){var r2=document.querySelector("input[name=dpKind][value=normal]");if(r2)r2.checked=true;k="normal";}
+  document.querySelectorAll(".depkind").forEach(function(l){var kk=l.getAttribute("data-k");l.style.display=(prod==="vo")===(kk==="vo")?"":"none";l.classList.toggle("on",kk===k);});
+  var show=function(id,on){var e=el(id);if(e)e.style.display=on?"":"none";};
+  show("dpSecContract",true);show("dpSecEarly",k==="early");show("dpSecNormal",k==="normal"||k==="free");show("dpSecCancel",k==="cancel");show("dpSecVo",k==="vo");
+  show("dpFreeExWrap",prod==="free");
+  document.querySelectorAll("#dpSecContract .depg > *").forEach(function(e){var keep=e.contains(el("dpDep"));e.style.display=((k==="vo"&&!keep)||(k==="cancel"&&e.classList.contains("dpS")&&!e.contains(el("dpStart"))))?"none":"";});
+}
+/* 자동 채움: 사용자가 직접 고친 칸(data-man)은 건드리지 않음 */
+function depAuto(t){
+  if(t&&t.id&&["dpSettle","dpUsed","dpDisc","dpFirstAmt","dpObRent","dpOut"].indexOf(t.id)>-1){t.setAttribute("data-man",t.value===""?"":"1");if(t.value==="")t.removeAttribute("data-man");}
+  var auto=function(id,v){var e=el(id);if(!e||e.getAttribute("data-man"))return;e.value=v;};
+  var start=depD(depV("dpStart")),notice=depD(depV("dpNotice")),end=depD(depV("dpEnd"));
+  var rent=depN(depV("dpRent")),list=depN(depV("dpList"));
+  if(notice){
+    var ob=depMEnd(notice,1),term=depN(depV("dpTerm"));
+    if(el("dpNew").checked&&term>1&&start){var o2=depMEnd(start,2);if(o2>ob)ob=o2;}
+    if(depV("dpProd")==="free"&&el("dpFreeEx").checked)ob=notice;
+    auto("dpSettle",depS(ob));
+  }
+  var settle=depD(depV("dpSettle"));
+  if(start&&settle)auto("dpUsed",String(depUsedMonths(start,settle)));
+  if(list&&rent&&list>rent)auto("dpDisc",(list-rent).toLocaleString("ko-KR"));else if(list&&rent)auto("dpDisc","");
+  if(rent)auto("dpFirstAmt",Math.round(rent/2).toLocaleString("ko-KR"));
+  if(list)auto("dpObRent",list.toLocaleString("ko-KR"));
+  if(end)auto("dpOut",depS(end));
+}
+function depCalc(){
+  var prod=depV("dpProd"),k=depKind(),R={charges:[],credits:[],warn:[],tips:[],kind:k,prod:prod};
+  var dep=depN(depV("dpDep"));
+  var add=function(arr,label,amt,calc){if(amt)arr.push({label:label,amt:Math.round(amt),calc:calc||""});};
+  var start=depD(depV("dpStart")),end=depD(depV("dpEnd")),paid=depD(depV("dpPaid"));
+  var rent=depN(depV("dpRent")),list=depN(depV("dpList")),term=depN(depV("dpTerm"));
+  if(!k){R.empty="정산 유형을 골라 주세요.";DEP.last=R;depRenderRes();return R;}
+  if(k==="vo"){
+    var ve=depD(depV("dpVoEnd")),vd=depD(depV("dpVoDoc")),g=depN(depV("dpVoGrace"))||5,vr=depN(depV("dpVoRent"))||55000;
+    R.settle=depS(vd||ve);
+    if(ve&&vd){var late=depDiff(ve,vd);
+      if(late>g){var pr=depProrate(depAddDays(ve,1),vd,vr);add(R.charges,"종료 후 주소지 사용료 (서류 "+late+"일 늦음)",pr.amt,depDot(depAddDays(ve,1))+"~"+depDot(vd)+" · "+depProText(pr,vr));}
+      else if(late>0)R.tips.push("서류가 종료 후 "+late+"일째 확인돼 기한("+g+"일) 안이라 추가 청구 없어요.");
+      if(late>15)R.warn.push("종료 후 15일이 넘었어요. 계약서상 보증금 귀속도 가능하지만, 귀속하려면 본사 판단을 받으세요. 지금 계산은 일할 청구만 넣었어요.");}
+    else R.warn.push("계약 종료일과 서류 확인일을 넣어 주세요.");
+  }else if(k==="cancel"){
+    var cd=depD(depV("dpCancel"));R.settle=depS(cd);
+    if(start&&cd){var before=depDiff(cd,start),pct=0;
+      if(before<0){R.warn.push("계약 시작일이 지난 뒤 취소예요. '중도해지'로 계산하세요.");}
+      else{pct=before>=14?0:(before>=7?50:100);
+        if(pct)add(R.charges,"보증금 "+pct+"% 귀속 (시작 "+before+"일 전 취소)",dep*pct/100,depW(dep)+" × "+pct+"%");
+        else R.tips.push("시작 "+before+"일 전 취소라 위약금이 없어요 (14일 이전).");}
+    }else R.warn.push("계약 시작일과 취소를 알린 날을 넣어 주세요.");
+    add(R.credits,"미리 받은 첫 달 임대료",depN(depV("dpPre")));
+    R.tips.push("서명 전·계약 후 몇 시간 안의 취소는 위약금 없이 처리해요. 기준에 딱 맞지 않으면 고객 계약서 조항대로 판단하세요.");
+  }else{
+    var settle,obRent;
+    if(k==="early"){
+      settle=depD(depV("dpSettle"));obRent=depN(depV("dpObRent"))||list||rent;R.settle=depS(settle);
+      if(!settle)R.warn.push("퇴실을 알린 날을 넣으면 의무사용 종료일이 자동으로 나와요.");
+      if(settle&&end&&settle>=end)R.warn.push("의무사용 종료일이 만기일과 같거나 뒤예요. 이 경우는 중도해지가 아니라 '만기 종료'(1개월 전 통보가 없었다면 1개월 자동연장)로 계산하세요.");
+      add(R.charges,"보증금 50% 귀속 (중도해지 위약금)",dep*0.5,depW(dep)+" × 50%");
+      var used=depN(depV("dpUsed")),disc=depN(depV("dpDisc")),d6v=depV("dpDisc6"),d6=d6v===""?Math.max(0,disc-11000):depN(d6v);
+      if(disc&&used&&used<term){
+        if(used>=6&&term>6)add(R.charges,"장기할인 반환금 ("+used+"개월 사용, 6개월 구간 할인 인정)",(disc-d6)*used,"("+depW(disc)+" − "+depW(d6)+") × "+used+"개월"+(d6v===""?" · 6개월 구간 할인을 몰라 차이 11,000원으로 계산":""));
+        else if(used<6)add(R.charges,"장기할인 반환금 ("+used+"개월 사용)",disc*used,depW(disc)+" × "+used+"개월");
+      }
+      if(el("dpFirst").checked){var fa=depN(depV("dpFirstAmt"));if(used<4)add(R.charges,"첫 달 50% 할인 반환 (4개월 미만 사용)",fa,"");else R.tips.push("4개월 이상 사용해서 첫 달 50% 할인은 반환하지 않아요.");}
+    }else{
+      settle=depD(depV("dpOut"))||end;obRent=list||rent;R.settle=depS(settle);
+      if(k==="free")R.tips.push("회사 사정·회사가 퇴실을 요청한 경우·가맹점 오픈/이동은 위약금과 할인반환금 없이 보증금을 돌려줘요. 시트 메모에 사유를 꼭 적으세요.");
+    }
+    if(paid&&settle&&settle>paid){var p2=depProrate(depAddDays(paid,1),settle,obRent);add(R.charges,(k==="early"?"의무사용 기간 임대료":"추가 사용 임대료")+" (일할)",p2.amt,depDot(depAddDays(paid,1))+"~"+depDot(settle)+" · "+depProText(p2,obRent));}
+    else if(!paid)R.warn.push("'임대료를 낸 마지막 날'을 넣어야 남은 임대료(일할)가 계산돼요.");
+    if(k==="early"&&paid&&end&&settle&&settle<end){
+      var rest=depProrate(depAddDays(paid,1),end,rent),earlySum=0;R.charges.forEach(function(c){earlySum+=c.amt;});
+      if(rest.amt&&rest.amt<earlySum)R.tips.push("만기("+depDot(end)+")까지 남은 임대료 "+depW(rest.amt)+"가 중도해지 정산("+depW(earlySum)+")보다 적어요. 만기까지 쓰고 정상 종료하는 방법을 먼저 안내하세요.");
+    }
+  }
+  add(R.charges,"밀린 임대료",depN(depV("dpUnpaid")));
+  add(R.charges,"주차비",depN(depV("dpPark")));
+  add(R.charges,"택배비",depN(depV("dpParcel")));
+  add(R.charges,"복합기",depN(depV("dpPrint")));
+  add(R.charges,"원상복구·청소비",depN(depV("dpRestore")));
+  add(R.charges,"남은 물품 폐기비",depN(depV("dpWaste")));
+  var lan=depN(depV("dpLan")),tap=depN(depV("dpTap"));
+  add(R.charges,"랜선 미반납",lan*3000,"3,000원 × "+lan+"개");
+  add(R.charges,"멀티탭 미반납",tap*5000,"5,000원 × "+tap+"개");
+  add(R.charges,depV("dpEtcN").trim()||"기타 공제",depN(depV("dpEtc")));
+  add(R.credits,"보증금",dep);
+  var tk=depN(depV("dpTk")),tkp=depN(depV("dpTkP"));add(R.credits,"남은 주차권 반환",tk*tkp,depW(tkp)+" × "+tk+"장");
+  add(R.credits,depV("dpPlusN").trim()||"기타 반환",depN(depV("dpPlus")));
+  R.totalCharge=R.charges.reduce(function(s,c){return s+c.amt;},0);
+  R.totalCredit=R.credits.reduce(function(s,c){return s+c.amt;},0);
+  R.diff=R.totalCredit-R.totalCharge;R.deposit=dep;
+  if(depN(depV("dpRestore")))R.warn.push("원상복구비는 정해진 단가가 없어요. 금액이 애매하면 사진과 함께 본사에 확인하세요.");
+  DEP.last=R;DEP.saved=null;depRenderRes();return R;
+}
+function depRenderRes(){
+  var R=DEP.last,box=el("dpRes");if(!box||!R)return;
+  if(R.empty){box.innerHTML="<div class='mut'>"+esc(R.empty)+"</div>";return;}
+  var row=function(c){return "<tr><td>"+esc(c.label)+(c.calc?"<div class='mut' style='font-size:11px'>"+esc(c.calc)+"</div>":"")+"</td><td class='depamt'>"+depW(c.amt)+"</td></tr>";};
+  var h="<div class='asect'>🧾 정산 결과</div>";
+  h+=R.warn.map(function(w){return "<div class='depwarn'>⚠️ "+esc(w)+"</div>";}).join("");
+  h+=R.tips.map(function(w){return "<div class='deptip'>💡 "+esc(w)+"</div>";}).join("");
+  h+="<table class='deptbl'><tr><th colspan='2'>내야 할 금액 (공제)</th></tr>"+(R.charges.length?R.charges.map(row).join(""):"<tr><td class='mut' colspan='2'>없음</td></tr>")+"<tr class='depsum'><td>합계</td><td class='depamt'>"+depW(R.totalCharge)+"</td></tr></table>";
+  h+="<table class='deptbl'><tr><th colspan='2'>이미 낸 금액·더해 줄 금액</th></tr>"+(R.credits.length?R.credits.map(row).join(""):"<tr><td class='mut' colspan='2'>없음</td></tr>")+"<tr class='depsum'><td>합계</td><td class='depamt'>"+depW(R.totalCredit)+"</td></tr></table>";
+  h+="<div class='depbig "+(R.diff<0?"neg":"")+"'>"+(R.diff>=0?"돌려줄 금액 <b>"+depW(R.diff)+"</b>":"고객이 더 낼 금액 <b>"+depW(-R.diff)+"</b>")+"</div>";
+  h+="<div class='depbtns'><button class='tbm' id='dpSave'>💾 정산 저장</button><button class='tbo' id='dpPdf'>📄 고객용 PDF</button><button class='tbo' id='dpImg'>🖼 고객용 이미지</button><button class='tbo' id='dpMsg'>💬 고객 안내 문자 복사</button><button class='tbo' id='dpMemo'>📋 반환시트 메모 복사</button><button class='tbo' id='dpReset'>새로 입력</button></div>";
+  h+="<div class='mut' style='font-size:11.5px;margin-top:6px'>PDF·이미지를 만들면 자동으로 저장돼요. 반환 계좌는 여기 저장하지 않으니, 지금처럼 업무현황 시트 '보증금 반환 요청'에 입력하세요.</div>";
+  box.innerHTML=h;
+  el("dpSave").onclick=function(){depSave(false);};
+  el("dpPdf").onclick=function(){depExport("pdf");};
+  el("dpImg").onclick=function(){depExport("img");};
+  el("dpMsg").onclick=function(){depCopy(depMsgText(depCurRec()));};
+  el("dpMemo").onclick=function(){depCopy(depMemoText(depCurRec()));};
+  el("dpReset").onclick=depReset;
+}
+var DEP_IDS=["dpBr","dpRoom","dpCus","dpProd","dpDep","dpStart","dpEnd","dpTerm","dpRent","dpList","dpPaid","dpNotice","dpSettle","dpObRent","dpUsed","dpDisc","dpDisc6","dpFirstAmt","dpOut","dpCancel","dpPre","dpVoEnd","dpVoDoc","dpVoGrace","dpVoRent","dpUnpaid","dpPark","dpParcel","dpPrint","dpRestore","dpWaste","dpLan","dpTap","dpEtcN","dpEtc","dpTk","dpTkP","dpPlusN","dpPlus"];
+var DEP_CKS=["dpNew","dpFirst","dpFreeEx"];
+function depInput(){var o={kind:depKind(),checks:[]};DEP_IDS.forEach(function(id){o[id]=depV(id);});DEP_CKS.forEach(function(id){o[id]=!!(el(id)&&el(id).checked);});document.querySelectorAll(".dpck").forEach(function(c){if(c.checked)o.checks.push(+c.getAttribute("data-i"));});return o;}
+function depCurRec(){var R=DEP.last||{};return {id:DEP.saved,branch:depV("dpBr"),room:depV("dpRoom").trim(),customer:depV("dpCus").trim(),product:depV("dpProd"),kind:depKind(),settle_date:R.settle||null,deposit:R.deposit||0,total_charge:R.totalCharge||0,refund:R.diff||0,input:depInput(),result:R,by_name:SESS&&SESS.name,created_at:new Date().toISOString()};}
+var DEP_PROD={room:"독립실·큐브석",free:"자유석",vo:"비상주"},DEP_KIND={normal:"만기 종료",early:"중도해지",cancel:"계약 시작 전 취소",free:"위약금 면제 종료",vo:"비상주 종료"};
+async function depSave(silent){
+  var R=DEP.last;if(!R||R.empty){uiAlert("먼저 정산 유형과 금액을 넣어 주세요.");return null;}
+  if(DEP.saved)return DEP.saved;
+  var c=depCurRec();
+  if(!c.branch){uiAlert("지점을 골라 주세요.");return null;}
+  if(!c.customer){uiAlert("고객(상호 / 이름)을 넣어 주세요.");el("dpCus").focus();return null;}
+  var miss=5-c.input.checks.length;
+  if(miss>0&&!(await uiConfirm("반환 전 확인 항목 중 "+miss+"개를 아직 체크하지 않았어요.\n그래도 저장할까요?")))return null;
+  var r=await SB.rpc("save_deposit_settlement",{p_branch:c.branch,p_room:c.room,p_customer:c.customer,p_product:DEP_PROD[c.product]||c.product,p_kind:DEP_KIND[c.kind]||c.kind,p_settle_date:c.settle_date||null,p_deposit:c.deposit,p_total:c.total_charge,p_refund:c.refund,p_input:c.input,p_result:c.result,p_memo:null});
+  if(r.error){uiAlert(errMsg(r.error));return null;}
+  DEP.saved=r.data;if(!silent)toast("정산을 저장했어요 (No."+r.data+").");depLoadHist();return r.data;
+}
+function depCopy(t){var done=function(){toast("복사했어요. 카톡에 붙여넣으세요.");};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,function(){depCopyFb(t);done();});}else{depCopyFb(t);done();}}
+function depCopyFb(t){var a=document.createElement("textarea");a.value=t;a.style.position="fixed";a.style.opacity="0";document.body.appendChild(a);a.select();try{document.execCommand("copy");}catch(e){}a.remove();}
+function depMsgText(c){
+  var R=c.result,L=[];
+  L.push("안녕하세요, 드림캐쳐스 "+c.branch+"입니다.");
+  L.push((c.customer||"고객")+"님 보증금 정산 내역 안내드립니다.","");
+  L.push("[내야 할 금액]");R.charges.forEach(function(x){L.push("- "+x.label+": "+depW(x.amt));});if(!R.charges.length)L.push("- 없음");L.push("합계: "+depW(R.totalCharge),"");
+  L.push("[기존 납부액]");R.credits.forEach(function(x){L.push("- "+x.label+": "+depW(x.amt));});L.push("합계: "+depW(R.totalCredit),"");
+  if(R.diff>=0)L.push("[차액] 반환 예정 금액 "+depW(R.diff),"보증금은 퇴실 확인 후 매주 월요일 일괄 반환되며, 계약자 명의 계좌로 입금됩니다.");
+  else L.push("[차액] 추가 납부 금액 "+depW(-R.diff),"지점 계좌로 입금 부탁드립니다.");
+  L.push("자세한 내역은 첨부한 정산 내역서를 확인해 주세요. 감사합니다.");
+  return L.join("\n");
+}
+function depMemoText(c){
+  var R=c.result,s="보증금 "+depW(R.deposit||0);
+  R.charges.forEach(function(x){s+=" − "+x.label.replace(/\s*\(.*\)$/,"")+" "+depW(x.amt);});
+  R.credits.forEach(function(x){if(x.label!=="보증금")s+=" + "+x.label+" "+depW(x.amt);});
+  s+=" = "+(R.diff>=0?"반환 "+depW(R.diff):"추가 청구 "+depW(-R.diff));
+  var calc=R.charges.filter(function(x){return x.calc;}).map(function(x){return x.label+": "+x.calc;});
+  return "["+(DEP_KIND[c.kind]||c.kind)+"] "+(c.room?c.room+" ":"")+c.customer+"\n"+s+(calc.length?"\n"+calc.join("\n"):"")+(c.id?"\n(위키 정산 No."+c.id+")":"");
+}
+function depDocHtml(c){
+  var R=c.result,I=c.input||{},today=new Date();
+  var period=c.product==="vo"?"~ "+String(I.dpVoEnd||"").replace(/-/g,"."):(String(I.dpStart||"").replace(/-/g,".")+" ~ "+String(I.dpEnd||"").replace(/-/g,"."));
+  var row=function(x){return "<tr><td>"+esc(x.label)+(x.calc?"<div class='dc-c'>"+esc(x.calc)+"</div>":"")+"</td><td class='dc-a'>"+depW(x.amt)+"</td></tr>";};
+  return "<div class='dcdoc'><div class='dc-hd'><img src='icon-192.png' alt=''><div><div class='dc-brand'>DREAMCATCHERS</div><div class='dc-sub'>드림캐쳐스 "+esc(c.branch)+"</div></div><div class='dc-no'>정산번호 "+(c.id?"DC-"+c.id:"-")+"<br>발행일 "+today.getFullYear()+"."+String(today.getMonth()+1).padStart(2,"0")+"."+String(today.getDate()).padStart(2,"0")+"</div></div>"
+   +"<h1>보증금 정산 내역서</h1>"
+   +"<table class='dc-meta'><tr><th>고객</th><td>"+esc(c.customer)+"</td><th>지점·호실</th><td>"+esc(c.branch)+(c.room?" "+esc(c.room):"")+"</td></tr>"
+   +"<tr><th>상품</th><td>"+esc(DEP_PROD[c.product]||c.product)+"</td><th>계약 기간</th><td>"+esc(period)+"</td></tr>"
+   +"<tr><th>정산 유형</th><td>"+esc(DEP_KIND[c.kind]||c.kind)+"</td><th>정산 기준일</th><td>"+esc(String(c.settle_date||"-").replace(/-/g,"."))+"</td></tr></table>"
+   +"<h2>내야 할 금액 (공제)</h2><table class='dc-t'>"+(R.charges.length?R.charges.map(row).join(""):"<tr><td>없음</td><td class='dc-a'>0원</td></tr>")+"<tr class='dc-s'><td>합계</td><td class='dc-a'>"+depW(R.totalCharge)+"</td></tr></table>"
+   +"<h2>기존 납부액</h2><table class='dc-t'>"+R.credits.map(row).join("")+"<tr class='dc-s'><td>합계</td><td class='dc-a'>"+depW(R.totalCredit)+"</td></tr></table>"
+   +"<div class='dc-big'>"+(R.diff>=0?"반환 예정 금액<b>"+depW(R.diff)+"</b>":"추가 납부 요청 금액<b>"+depW(-R.diff)+"</b>")+"</div>"
+   +"<ul class='dc-n'>"+(R.diff>=0?"<li>보증금은 퇴실 확인 후 매주 월요일 일괄 반환되며, 계약자 명의 계좌로만 입금됩니다.</li>":"<li>추가 납부 금액은 지점 계좌로 입금 부탁드립니다.</li>")
+   +"<li>주차비·택배비처럼 월 결산 후 확정되는 비용이 더 생기면 반환 전에 다시 안내드립니다.</li><li>금액은 모두 부가세 포함 기준입니다. 보증금에는 부가세가 없습니다.</li><li>정산 기준은 계약서 조항을 따릅니다.</li></ul>"
+   +"<div class='dc-ft'>드림캐쳐스 "+esc(c.branch)+" · 상담·계약 1522-0270</div></div>";
+}
+var DEP_DOC_CSS=".dcdoc{width:794px;min-height:1000px;box-sizing:border-box;padding:56px 60px;background:#fff;color:#1d1d1b;font-family:'Pretendard','Noto Sans KR','Malgun Gothic',sans-serif;font-size:14px;line-height:1.5}"
+ +".dc-hd{display:flex;align-items:center;gap:12px;border-bottom:3px solid #115A2F;padding-bottom:14px}.dc-hd img{width:46px;height:46px;border-radius:10px}.dc-brand{font-weight:800;letter-spacing:1px;color:#115A2F;font-size:18px}.dc-sub{font-size:13px;color:#555}.dc-no{margin-left:auto;text-align:right;font-size:12px;color:#555}"
+ +".dcdoc h1{font-size:26px;margin:26px 0 16px;color:#0B4E22;text-align:center;letter-spacing:2px}.dcdoc h2{font-size:15px;margin:22px 0 6px;color:#115A2F}"
+ +".dc-meta,.dc-t{width:100%;border-collapse:collapse}.dc-meta th{background:#eef5f0;color:#0B4E22;font-weight:600;width:16%;text-align:left}.dc-meta th,.dc-meta td,.dc-t td{border:1px solid #cfdcd3;padding:8px 10px;vertical-align:top}"
+ +".dc-a{text-align:right;white-space:nowrap;width:30%}.dc-c{font-size:11.5px;color:#777;margin-top:2px}.dc-s td{background:#f6f8f6;font-weight:700}"
+ +".dc-big{margin:24px 0 12px;padding:16px 20px;border:2px solid #115A2F;border-radius:10px;display:flex;justify-content:space-between;align-items:center;font-size:16px;color:#0B4E22;font-weight:600}.dc-big b{font-size:24px}"
+ +".dc-n{margin:10px 0 0;padding-left:18px;color:#444;font-size:12.5px}.dc-n li{margin:3px 0}.dc-ft{margin-top:36px;padding-top:12px;border-top:1px solid #ddd;text-align:center;color:#666;font-size:12px}";
+function depLoadLib(src){return new Promise(function(ok,no){var s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=function(){no(new Error("LIB"));};document.head.appendChild(s);});}
+async function depLibs(){
+  if(!window.html2canvas)await depLoadLib("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
+  if(!(window.jspdf&&window.jspdf.jsPDF))await depLoadLib("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
+}
+async function depRenderDoc(c,mode){
+  try{await depLibs();}catch(e){uiAlert("PDF 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.");return;}
+  var host=document.createElement("div");host.style.cssText="position:fixed;left:-10000px;top:0;z-index:-1";
+  host.innerHTML="<style>"+DEP_DOC_CSS+"</style>"+depDocHtml(c);document.body.appendChild(host);
+  try{
+    try{if(document.fonts&&document.fonts.ready)await document.fonts.ready;}catch(e){}
+    var cv=await window.html2canvas(host.querySelector(".dcdoc"),{scale:2,backgroundColor:"#ffffff",useCORS:true});
+    var name="보증금정산_"+c.branch+"_"+(c.room?c.room+"_":"")+c.customer+"_"+String(c.settle_date||"").replace(/-/g,"");
+    name=name.replace(/[\\\/:*?"<>|\s]+/g,"_");
+    if(mode==="img"){var a=document.createElement("a");a.href=cv.toDataURL("image/png");a.download=name+".png";document.body.appendChild(a);a.click();a.remove();}
+    else{var pdf=new window.jspdf.jsPDF({unit:"mm",format:"a4"});var w=210,h=cv.height*w/cv.width;pdf.addImage(cv.toDataURL("image/jpeg",0.92),"JPEG",0,0,w,Math.min(h,297));pdf.save(name+".pdf");}
+    toast(mode==="img"?"이미지를 저장했어요.":"PDF를 저장했어요.");
+  }catch(e){uiAlert("파일을 만들지 못했어요. ("+(e&&e.message||e)+")");}
+  host.remove();
+}
+async function depExport(mode){var id=await depSave(true);if(!id)return;var c=depCurRec();c.id=id;await depRenderDoc(c,mode);}
+function depReset(){DEP_IDS.forEach(function(id){if(id==="dpBr"||id==="dpProd"||id==="dpTerm")return;var e=el(id);if(e){e.value="";e.removeAttribute("data-man");}});depSet("dpVoGrace","5");depSet("dpVoRent","55,000");DEP_CKS.forEach(function(id){if(el(id))el(id).checked=false;});document.querySelectorAll(".dpck").forEach(function(c){c.checked=false;});document.querySelectorAll("input[name=dpKind]").forEach(function(r){r.checked=false;});DEP.saved=null;depKindUI();depCalc();window.scrollTo(0,0);}
+function depLoadInput(I){
+  depReset();
+  DEP_IDS.forEach(function(id){if(I[id]!=null)depSet(id,I[id]);});
+  DEP_CKS.forEach(function(id){if(el(id))el(id).checked=!!I[id];});
+  ["dpSettle","dpUsed","dpDisc","dpFirstAmt","dpObRent","dpOut"].forEach(function(id){var e=el(id);if(e&&e.value)e.setAttribute("data-man","1");});
+  (I.checks||[]).forEach(function(i){var c=document.querySelector(".dpck[data-i='"+i+"']");if(c)c.checked=true;});
+  var r=document.querySelector("input[name=dpKind][value='"+(I.kind||"")+"']");if(r)r.checked=true;
+  depKindUI();depCalc();window.scrollTo(0,0);toast("불러왔어요. 고친 뒤 다시 저장하면 새 이력으로 남아요.");
+}
+async function depLoadHist(){
+  var q=SB.from("deposit_settlements").select("id,branch,room,customer,product,kind,settle_date,deposit,total_charge,refund,status,by_name,by_login,created_by,created_at,canceled_by").order("id",{ascending:false}).limit(300);
+  var b=depV("dpHBr");if(b)q=q.eq("branch",b);
+  var r=await q;DEP.list=r.error?[]:(r.data||[]);if(r.error)el("dpHist").innerHTML="<div class='mut'>"+esc(errMsg(r.error))+"</div>";else depRenderHist();
+}
+function depRenderHist(){
+  var box=el("dpHist");if(!box)return;var qq=depV("dpHQ").trim();
+  var L=DEP.list.filter(function(x){return !qq||(x.customer+" "+(x.room||"")).indexOf(qq)>-1;});
+  if(!L.length){box.innerHTML="<div class='mut'>저장한 정산이 없어요.</div>";return;}
+  box.innerHTML="<div class='tblw'><table class='tbl'><tr><th>No.</th><th>저장일</th><th>지점·호실</th><th>고객</th><th>유형</th><th style='text-align:right'>반환액</th><th>작성</th></tr>"
+   +L.map(function(x){var cx=x.status==="취소";return "<tr class='dphrow"+(cx?" dpcx":"")+"' data-id='"+x.id+"' style='cursor:pointer'><td>"+x.id+"</td><td>"+esc(fmtD(x.created_at))+"</td><td>"+esc(x.branch)+(x.room?" "+esc(x.room):"")+"</td><td>"+esc(x.customer)+(cx?" <span class='mut'>(취소)</span>":"")+"</td><td>"+esc(x.product+" · "+x.kind)+"</td><td style='text-align:right;white-space:nowrap'>"+(x.refund<0?"<span style='color:#b3261e'>추가 "+depW(-x.refund)+"</span>":depW(x.refund))+"</td><td>"+esc(x.by_name||"")+"</td></tr>";}).join("")+"</table></div>";
+  box.querySelectorAll(".dphrow").forEach(function(tr){tr.addEventListener("click",function(){depOpen(+this.getAttribute("data-id"));});});
+}
+async function depOpen(id){
+  var r=await SB.from("deposit_settlements").select("*").eq("id",id).maybeSingle();if(r.error||!r.data){uiAlert("불러오지 못했어요.");return;}
+  var x=r.data,I=x.input||{},c={id:x.id,branch:x.branch,room:x.room,customer:x.customer,product:I.dpProd||(x.product==="비상주"?"vo":x.product==="자유석"?"free":"room"),kind:I.kind,settle_date:x.settle_date,deposit:x.deposit,total_charge:x.total_charge,refund:x.refund,input:I,result:x.result};
+  var mine=SESS&&(SESS.hq||x.created_by===SESS.uid);
+  var ov=document.createElement("div");ov.className="ov on uidlg";
+  ov.innerHTML="<div class='md' style='max-width:860px;width:96vw;max-height:92vh;overflow:auto'><div style='display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'><h3 style='margin:0'>정산 No."+x.id+(x.status==="취소"?" <span class='mut'>(취소됨 · "+esc(x.canceled_by||"")+")</span>":"")+"</h3><span class='mut' style='font-size:12px'>"+esc(fmtTime(x.created_at))+" · "+esc(x.by_name||"")+"</span></div>"
+   +"<div class='dpprev'><style>"+DEP_DOC_CSS+"</style>"+depDocHtml(c)+"</div>"
+   +"<div class='depbtns' style='margin-top:10px'><button class='tbo' data-a='pdf'>📄 PDF</button><button class='tbo' data-a='img'>🖼 이미지</button><button class='tbo' data-a='msg'>💬 안내 문자 복사</button><button class='tbo' data-a='memo'>📋 시트 메모 복사</button><button class='tbo' data-a='load'>✏️ 불러와서 다시 계산</button>"+(mine&&x.status!=="취소"?"<button class='tbo' data-a='cancel' style='color:#b3261e'>취소 표시</button>":"")+"<button class='bcancel' data-a='close'>닫기</button></div></div>";
+  document.body.appendChild(ov);
+  ov.addEventListener("click",async function(e){var b=e.target.closest&&e.target.closest("[data-a]");if(!b){if(e.target===ov)ov.remove();return;}var a=b.getAttribute("data-a");
+    if(a==="close")ov.remove();else if(a==="pdf"||a==="img")depRenderDoc(c,a);else if(a==="msg")depCopy(depMsgText(c));else if(a==="memo")depCopy(depMemoText(c));
+    else if(a==="load"){ov.remove();depLoadInput(I);}
+    else if(a==="cancel"){if(!(await uiConfirm("이 정산을 '취소'로 표시할까요?\n이력은 지워지지 않고 취소로 남아요.")))return;var q=await SB.rpc("cancel_deposit_settlement",{p_id:x.id});if(q.error){uiAlert(errMsg(q.error));return;}ov.remove();toast("취소로 표시했어요.");depLoadHist();}
+  });
+}
+function rDeposit(){
+  var p=depEnsurePage();if(!p)return;
+  var brs=depBranches(),sel=el("dpBr");
+  if(!sel.options.length||sel.getAttribute("data-n")!==String(brs.length)){var keep=sel.value;sel.innerHTML=brs.map(function(b){return "<option>"+esc(b)+"</option>";}).join("");if(keep)sel.value=keep;sel.setAttribute("data-n",String(brs.length));
+    var hb=el("dpHBr");hb.innerHTML=(brs.length>1?"<option value=''>전체 지점</option>":"")+brs.map(function(b){return "<option>"+esc(b)+"</option>";}).join("");}
+  if(!depKind()){var r=document.querySelector("input[name=dpKind][value=early]");if(r)r.checked=true;}
+  depKindUI();depCalc();depLoadHist();
+}
+(function(){
+  var st=document.createElement("style");
+  st.textContent=".depg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 12px}.depg .fd{margin-bottom:6px}.depg input,.depg select{width:100%;box-sizing:border-box}.depnum{text-align:right}"
+   +".depkinds{display:flex;flex-wrap:wrap;gap:6px}.depkind{border:1.5px solid #cfdcd3;border-radius:20px;padding:7px 12px;cursor:pointer;font-size:13px;background:#fff}.depkind.on{border-color:#115A2F;background:#eef5f0;color:#0B4E22;font-weight:600}.depkind input{margin:0 4px 0 0}"
+   +".depck{font-size:13px;margin:4px 0;display:flex;gap:6px;align-items:flex-start}.depck input{margin-top:3px}"
+   +".deptbl{width:100%;border-collapse:collapse;margin:8px 0}.deptbl th{text-align:left;background:#eef5f0;color:#0B4E22;padding:7px 10px;font-size:13px}.deptbl td{border-bottom:1px solid #e6ece8;padding:7px 10px;font-size:13px;vertical-align:top}.depamt{text-align:right;white-space:nowrap}.depsum td{font-weight:700;background:#f7f9f7}"
+   +".depbig{margin:12px 0;padding:14px 16px;border:2px solid #115A2F;border-radius:10px;font-size:15px;color:#0B4E22;display:flex;justify-content:space-between;align-items:center}.depbig b{font-size:22px}.depbig.neg{border-color:#b3261e;color:#b3261e}"
+   +".depwarn{background:#fff4e5;border:1px solid #f1c27d;border-radius:8px;padding:8px 10px;margin:6px 0;font-size:12.5px}.deptip{background:#eef5f0;border-radius:8px;padding:8px 10px;margin:6px 0;font-size:12.5px;color:#0B4E22}"
+   +".depbtns{display:flex;flex-wrap:wrap;gap:6px}.depbtns button{min-height:40px}.dpcx td{opacity:.5;text-decoration:line-through}"
+   +".dpprev{overflow:auto;border:1px solid #ddd;border-radius:8px;margin-top:10px;max-height:60vh}.dpprev .dcdoc{transform-origin:0 0}"
+   +"@media(max-width:600px){.depg{grid-template-columns:1fr 1fr}.depbig b{font-size:18px}}";
+  document.head.appendChild(st);
+  var att=el("tatt");
+  if(att&&!el("tdep")){var t=document.createElement("div");t.className="tab";t.id="tdep";t.style.display="none";t.textContent="🧮 보증금 정산";att.parentNode.insertBefore(t,att.nextSibling);t.addEventListener("click",function(){goTab("dep");});}
+})();
+var _goTab36=goTab;
+goTab=function(t){
+  var p=el("DEPP"),b=el("tdep");
+  if(t==="dep"){
+    TAB="dep";
+    ["FP","BP","VP","FLP","CHATP","WIKIP","HQFLP","ADMP","REPP","LEAVEP","COURSEP","NOTICEP","MANP","ATTP"].forEach(function(id){var e=el(id);if(e)e.style.display="none";});
+    document.querySelectorAll(".tabs .tab").forEach(function(x){x.classList.remove("on");});
+    var pg=depEnsurePage();if(pg)pg.style.display="block";if(b)b.classList.add("on");
+    var sw=document.querySelector(".sw");if(sw)sw.style.display="none";
+    rDeposit();logEv("tab","dep");if(typeof tabsLayout==="function")tabsLayout();
+    return;
+  }
+  if(p)p.style.display="none";if(b)b.classList.remove("on");
+  _goTab36(t);
+};
+var _updateBadges36=updateBadges;
+updateBadges=async function(){
+  await _updateBadges36.apply(this,arguments);
+  var t=el("tdep");if(!t)return;
+  t.style.display=(SESS&&(SESS.hq||depBranches().length))?"":"none";
+  if(typeof tabsLayout==="function")tabsLayout();
+};
 </script>
 </body></html>
