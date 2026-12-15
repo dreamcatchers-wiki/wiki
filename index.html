@@ -6592,5 +6592,28 @@ updateBadges=async function(){
 };
 /* v36a: 정산 계산기 라디오·체크박스 정렬 */
 (function(){var st=document.createElement("style");st.textContent="#dpKinds .depkind{display:inline-flex;align-items:center;gap:5px;margin:0;width:auto}.depkind input,.depck input{width:auto!important;flex:0 0 auto;margin:0!important}.depg .depck{grid-column:1/-1;display:flex;align-items:center;gap:6px;margin:2px 0 8px}.depck small{margin-left:2px}.depg .fd{display:flex;flex-direction:column;justify-content:flex-end}";document.head.appendChild(st);})();
+/* ══ v37: 시간 입력을 30분 단위 목록으로 (회사 일정·근태·근무표) ══ */
+function tpLabel(v){var h=+v.slice(0,2),m=v.slice(3,5);return (h<12?"오전 ":"오후 ")+(h%12===0?12:h%12)+":"+m;}
+function tpEnhance(inp){
+  if(!inp||inp._tp)return;inp._tp=1;
+  var sel=document.createElement("select");sel.className="tpsel";
+  var D=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value");
+  function build(){var cur=D.get.call(inp),list=[];for(var t=6*60;t<=23*60+30;t+=30)list.push(String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0"));
+    if(cur&&list.indexOf(cur.slice(0,5))<0){list.push(cur.slice(0,5));list.sort();}
+    sel.innerHTML="<option value=''>시간 선택</option>"+list.map(function(v){return "<option value='"+v+"'>"+tpLabel(v)+"</option>";}).join("");
+    sel.value=cur?cur.slice(0,5):"";}
+  build();
+  Object.defineProperty(inp,"value",{configurable:true,get:function(){return D.get.call(this);},set:function(v){D.set.call(this,v);build();}});
+  sel.addEventListener("change",function(){D.set.call(inp,sel.value);inp.dispatchEvent(new Event("input",{bubbles:true}));inp.dispatchEvent(new Event("change",{bubbles:true}));});
+  inp.style.display="none";inp.parentNode.insertBefore(sel,inp.nextSibling);
+}
+function tpScan(root){(root||document).querySelectorAll&&(root||document).querySelectorAll("input[type=time]").forEach(tpEnhance);}
+(function(){
+  var st=document.createElement("style");
+  st.textContent=".tpsel{min-width:112px;padding:9px 10px;border-radius:8px;border:1px solid rgba(0,0,0,.2);background:#fff;font-family:inherit;font-size:14px;color:#2b2a27;flex:1}.whd .tpsel,.whx .tpsel{min-width:96px;padding:5px 6px;font-size:12.5px;flex:0 0 auto}";
+  document.head.appendChild(st);
+  tpScan(document);
+  new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){if(n.nodeType!==1)return;if(n.matches&&n.matches("input[type=time]"))tpEnhance(n);else tpScan(n);});});}).observe(document.body,{childList:true,subtree:true});
+})();
 </script>
 </body></html>
