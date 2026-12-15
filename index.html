@@ -6615,5 +6615,25 @@ function tpScan(root){(root||document).querySelectorAll&&(root||document).queryS
   tpScan(document);
   new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){if(n.nodeType!==1)return;if(n.matches&&n.matches("input[type=time]"))tpEnhance(n);else tpScan(n);});});}).observe(document.body,{childList:true,subtree:true});
 })();
+/* ══ v38: 지점별 정보 — 편집 모드 없이 항목마다 바로 수정 ══ */
+var _afterBranchRender38=afterBranchRender;
+afterBranchRender=function(br){
+  _afterBranchRender38.apply(this,arguments);
+  if(EM||!canEditBranchIdx(BBI))return;
+  var bc=el("bc");if(!bc)return;
+  bc.querySelectorAll(".bcard[data-ii]").forEach(function(card){
+    var ii=+card.getAttribute("data-ii"),body=card.querySelector(".bbody");if(!body||body.querySelector(".bq-ed"))return;
+    var b=document.createElement("button");b.className="cpb bq-ed";b.textContent="✏️ 이 항목 수정";
+    b.addEventListener("click",function(e){e.stopPropagation();BII=ii;var it=APP.branches[BBI].items[ii];if(!it)return;el("bmdt").textContent="항목 수정";el("bmtit").value=it.title;el("bmcon").value=it.content;om("bmd");});
+    body.appendChild(b);
+  });
+  if(!el("bqAdd")){
+    var bar=document.createElement("div");bar.className="bq-bar";
+    bar.innerHTML="<button class='tbo' id='bqAdd'>＋ 항목 추가</button><span class='mut'>고칠 항목을 눌러 펼치면 아래에 <b>✏️ 이 항목 수정</b> 버튼이 있어요. 삭제는 위쪽 ✏️ 편집에서 해요.</span>";
+    bc.insertBefore(bar,bc.firstChild);
+    el("bqAdd").addEventListener("click",function(){BII=null;el("bmdt").textContent="항목 추가";el("bmtit").value="";el("bmcon").value="";om("bmd");});
+  }
+};
+(function(){var st=document.createElement("style");st.textContent=".bq-ed{margin-left:6px;border-color:#115A2F;background:#eef5f0;font-weight:600}.bq-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0 4px;font-size:12px}";document.head.appendChild(st);})();
 </script>
 </body></html>
