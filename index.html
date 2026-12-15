@@ -6179,5 +6179,21 @@ rNoticeView=async function(id){
   }catch(e){}
   return res;
 };
+
+/* ══ v35: 캘린더 이름 옆 지점명 ══ */
+function calBrOf(login){
+  var p=(PEOPLE&&PEOPLE[login])||((WH&&WH.list)||[]).filter(function(q){return q.login_id===login;})[0];
+  if(!p||p.is_hq||p.role==="admin")return "";
+  return (p.branches||[]).filter(function(b){return b&&b!==COMMON_BR&&b!=="지점 공통사항";}).join("·");
+}
+var _calChip35=calChip;
+calChip=function(x,short){
+  var h=_calChip35.apply(this,arguments);
+  if(!x||x.src==="cev"||!x.login_id)return h;
+  var br=calBrOf(x.login_id);if(!br)return h;
+  var i=h.indexOf("</b>");if(i<0)return h;
+  return h.slice(0,i)+"<span class='calbr'>("+esc(br).replace(/·/g,"· ")+")</span>"+h.slice(i);
+};
+(function(){var st=document.createElement("style");st.textContent=".calbr{font-weight:500;font-size:.9em;opacity:.8;margin-left:2px;word-break:keep-all}";document.head.appendChild(st);})();
 </script>
 </body></html>
