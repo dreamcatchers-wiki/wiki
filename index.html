@@ -6811,7 +6811,7 @@ async function rDaily(){
   var att=el("tatt");
   if(att&&!el("tdr")){var t=document.createElement("div");t.className="tab";t.id="tdr";t.style.display="none";t.textContent="📝 업무보고";att.parentNode.insertBefore(t,att.nextSibling);t.addEventListener("click",function(){goTab("daily");});}
 })();
-function drTabOk(){return !!(SESS&&SESS.id==="jsw");} /* 시범 운영: jsw만 */
+function drTabOk(){return !!(SESS&&SESS.id&&SESS.id!=="admin");} /* 전 직원 공개 (공용 admin 계정 제외) */
 var _goTab40=goTab;
 goTab=function(t){
   var p=el("DRP"),b=el("tdr");
