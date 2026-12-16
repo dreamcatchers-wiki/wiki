@@ -6635,5 +6635,66 @@ afterBranchRender=function(br){
   }
 };
 (function(){var st=document.createElement("style");st.textContent=".bq-ed{margin-left:6px;border-color:#115A2F;background:#eef5f0;font-weight:600}.bq-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0 4px;font-size:12px}";document.head.appendChild(st);})();
+/* ══ v39: 근무 현황 막대 더블클릭 → 그날만 근무시간 변경 (본사) ══ */
+var _whLoad39=whLoad;
+whLoad=async function(force){
+  var fresh=force||!WH.list||!WH.ovr||Date.now()-WH.at>=60000;
+  var x=await _whLoad39.apply(this,arguments);
+  if(fresh){try{var d=new Date();d.setDate(d.getDate()-62);var r=await SB.from("work_shift_overrides").select("login_id,work_date,work_from,work_to,note,by_name").gte("work_date",calYMD(d));
+    WH.ovr={};(r.data||[]).forEach(function(o){WH.ovr[o.login_id+"|"+String(o.work_date).slice(0,10)]=o;});}catch(e){WH.ovr=WH.ovr||{};}}
+  return x;
+};
+var _whDayRows39=whDayRows;
+whDayRows=function(ymd){
+  var rows=_whDayRows39.apply(this,arguments),ov=WH.ovr||{};
+  rows.forEach(function(r){
+    var o=ov[r.login_id+"|"+ymd];if(!o)return;r.ovr=o;if(r.off)return;
+    var s=whMin(o.work_from),e=whMin(o.work_to);if(s==null||e==null)return;
+    r.base_s=r.s;r.base_e=r.e;r.s=s;r.e=e;r.none=false;r.chg=true;
+    if(r.bs!=null&&(r.bs<s||r.be>e))r.bs=r.be=null;
+    var t="근무시간 변경"+(o.note?" ("+o.note+")":"")+(o.by_name?" · "+o.by_name+" 등록":"");
+    r.note=r.note?r.note+" · "+t:t;
+  });
+  return rows;
+};
+function whShiftForm(r,ymd){
+  var d=new Date(ymd+"T00:00:00"),wd=["일","월","화","수","목","금","토"][d.getDay()];
+  var bs=r.base_s!=null?r.base_s:(r.ovr?null:r.s),be=r.base_e!=null?r.base_e:(r.ovr?null:r.e);
+  var ov=document.createElement("div");ov.className="ov on uidlg";
+  ov.innerHTML="<div class='md' style='max-width:420px;width:92vw'><h3 style='margin:0 0 4px'>🕒 그날만 근무시간 변경</h3>"
+   +"<div style='font-size:13.5px;margin-bottom:10px'><b>"+esc(r.name)+"</b>"+(r.br?" <span class='mut'>"+esc(r.br)+"</span>":"")+" · "+(d.getMonth()+1)+"/"+d.getDate()+" ("+wd+")"
+   +"<div class='mut' style='font-size:12px'>원래 근무표: "+(bs!=null&&be!=null?whHM(bs)+"~"+whHM(be):"근무 없음")+"</div></div>"
+   +"<div class='fd'><label>바뀐 근무시간</label><div style='display:flex;gap:6px;align-items:center'><input type='time' id='wsF' step='1800' value='"+(r.s!=null?whHM(r.s):"")+"'><span>~</span><input type='time' id='wsT' step='1800' value='"+(r.e!=null?whHM(r.e):"")+"'></div></div>"
+   +"<div class='fd'><label>메모 (선택)</label><input type='text' id='wsN' maxlength='100' placeholder='예: 개인 사정으로 1시간 늦춤' value='"+esc((r.ovr&&r.ovr.note)||"")+"'></div>"
+   +"<div class='mut' style='font-size:11.5px;line-height:1.6'>이날 하루만 바뀌고 근무표는 그대로예요. 직원들이 참고하는 표시일 뿐 급여·근태 기록은 바뀌지 않아요. 근무시간이 늘거나 줄면 근태 신청을 받으세요.</div>"
+   +"<div class='mbtns' style='flex-wrap:wrap'>"+(r.ovr?"<button class='bcancel' id='wsDel' style='color:#b3261e'>원래대로 되돌리기</button>":"")+"<button class='bcancel' id='wsX'>취소</button><button class='bsave' id='wsOk'>저장</button></div></div>";
+  document.body.appendChild(ov);
+  var send=async function(f,t,n){var q=await SB.rpc("set_shift_override",{p_login:r.login_id,p_date:ymd,p_from:f,p_to:t,p_note:n});
+    if(q.error){uiAlert(String(q.error.message||"").indexOf("BAD_HOURS")>-1?"끝나는 시간이 시작 시간보다 늦어야 해요.":errMsg(q.error));return;}
+    ov.remove();await whLoad(true);rWorkTL();toast(f?"이날 근무시간을 바꿨어요.":"원래 근무표로 되돌렸어요.");};
+  ov.querySelector("#wsX").addEventListener("click",function(){ov.remove();});
+  ov.querySelector("#wsOk").addEventListener("click",function(){var f=ov.querySelector("#wsF").value,t=ov.querySelector("#wsT").value;
+    if(!f||!t){uiAlert("시작·끝 시간을 모두 골라 주세요.");return;}
+    if(bs!=null&&be!=null&&(whMin(t)-whMin(f))!==(be-bs)){uiConfirm("원래 근무시간("+attMin(be-bs)+")과 길이가 달라요("+attMin(whMin(t)-whMin(f))+").\n시간이 늘거나 줄면 급여 반영을 위해 근태 신청도 필요해요.\n\n그래도 이대로 표시할까요?").then(function(ok){if(ok)send(f,t,ov.querySelector("#wsN").value.trim()||null);});return;}
+    send(f,t,ov.querySelector("#wsN").value.trim()||null);});
+  var dl=ov.querySelector("#wsDel");if(dl)dl.addEventListener("click",function(){send(null,null,null);});
+}
+var _rWorkTL39=rWorkTL;
+rWorkTL=function(){
+  var x=_rWorkTL39.apply(this,arguments);
+  var box=el("calTL");if(!box||!isHQ())return x;
+  var ymd=CAL_SEL||calYMD(calToday()),rows=whDayRows(ymd),els=box.querySelectorAll(".tlrow");
+  els.forEach(function(rowEl,i){var r=rows[i];if(!r)return;
+    var area=rowEl.querySelector(".tlarea");if(!area)return;
+    if(r.off){return;}
+    area.style.cursor="pointer";area.title="더블클릭: 이날만 근무시간 변경";
+    var open=function(e){e.preventDefault();whShiftForm(r,ymd);};
+    area.addEventListener("dblclick",open);
+    var last=0;area.addEventListener("touchend",function(e){var n=Date.now();if(n-last<350){open(e);last=0;}else last=n;});
+  });
+  var w=box.querySelector(".tlwrap");
+  if(w&&!box.querySelector(".tlhint")){var h=document.createElement("div");h.className="tlhint mut";h.style.cssText="font-size:11.5px;margin-top:6px";h.textContent="💡 막대를 더블클릭(휴대폰은 두 번 톡톡)하면 그날만 근무시간을 바꿀 수 있어요. 노란 막대 = 평소와 다른 날";w.parentNode.insertBefore(h,w.nextSibling);}
+  return x;
+};
 </script>
 </body></html>
