@@ -6698,7 +6698,6 @@ rWorkTL=function(){
 };
 /* ══ v40: 📝 업무보고 — 본인은 자기 보고만, 전체 열람·답변은 대표만 ══ */
 var DR={date:null,mine:null,all:[],hist:[],ceo:false,view:null,onlyAsk:false};
-var DR_CNT=[["tour","투어"],["new","신규 계약"],["renew","연장"],["out","퇴실 통보"]];
 function drToday(){return calYMD(calToday());}
 function drShift(ymd,n){var d=new Date(ymd+"T00:00:00");d.setDate(d.getDate()+n);return calYMD(d);}
 function drLabel(ymd){var d=new Date(ymd+"T00:00:00");return (d.getMonth()+1)+"/"+d.getDate()+" ("+["일","월","화","수","목","금","토"][d.getDay()]+")";}
@@ -6710,12 +6709,13 @@ function drEnsurePage(){
   p.innerHTML="<div class='ct'>"
    +"<div class='card2' id='drAllCard' style='display:none'></div>"
    +"<div class='card2'><div class='asect'>📝 오늘 업무보고 <span class='mut'>내 보고는 나와 대표님만 볼 수 있어요</span></div>"
-   +"<div style='display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px'><input type='date' id='drDate' style='max-width:170px'><input type='text' id='drWN' maxlength='40' placeholder='근무 특이사항 (선택) 예: 오후반차, 외근' style='flex:1;min-width:180px'><span class='mut' id='drState' style='font-size:12px'></span></div>"
-   +"<div class='fd'><label>① 오늘 한 일 <b style='color:#b3261e'>*</b></label>"+ta("drDone",6,"한 줄에 하나씩 적어 주세요.&#10;- 우편물 전달&#10;- 2인실 창측 투어 문의 고객 연락: 내일 오전 방문 예정")+"</div>"
-   +"<div class='fd' id='drCntWrap'><label>② 오늘 숫자 <span class='mut'>없으면 비워 두기</span></label><div class='drcnt'>"+DR_CNT.map(function(c){return "<label>"+c[1]+" <input type='text' inputmode='numeric' id='drC_"+c[0]+"' maxlength='3' placeholder='0'> 건</label>";}).join("")+"</div></div>"
-   +"<div class='fd'><label>③ 못한 일 · 내일 할 일</label>"+ta("drTodo",3,"예: 어사이드 포스팅 세팅 (내일 오전)")+"</div>"
-   +"<div class='fd drask'><label>④ 대표님 확인·결정이 필요한 것 <span class='mut'>답을 받아야 진행되는 것만</span></label>"+ta("drAsk",3,"예: 커피머신 AS 접수함. 수리비 5~6만원 예상(부가세 별도) → 진행해도 될까요?")+"</div>"
-   +"<div class='fd'><label>⑤ 전달사항 <span class='mut'>알고만 계시면 되는 것</span></label>"+ta("drMemo",4,"예: 내일 집체교육 3·4부 예정&#10;[알림톡 관련] 연장 요청 2곳, 주소 이전 예정 1곳")+"</div>"
+   +"<div style='display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px'><input type='date' id='drDate' style='max-width:170px'><span class='mut' id='drState' style='font-size:12px'></span></div>"
+   +"<div class='drlegend'><span class='drb req'>필수</span> 꼭 적어야 올라가요 &nbsp; <span class='drb opt'>선택</span> 해당할 때만 적어요</div>"
+   +"<div class='fd'><label>① 오늘 한 일 <span class='drb req'>필수</span></label>"+ta("drDone",6,"한 줄에 하나씩 적어 주세요.&#10;- 우편물 전달&#10;- 2인실 창측 투어 문의 고객 연락: 내일 오전 방문 예정")+"</div>"
+   +"<div class='fd'><label>② 오늘 못한 일 <span class='drb opt'>선택</span> <span class='mut'>적을 때는 <b>언제까지 할지</b> 꼭 같이 적기</span></label>"+ta("drUndone",3,"예: 305호 퇴실 정산서 작성 → 12/17(목) 오전까지&#10;예: 복합기 카운트 확인 → 내일까지")+"</div>"
+   +"<div class='fd'><label>③ 내일 할 일 <span class='drb opt'>선택</span></label>"+ta("drTodo",3,"예: 2인실 창측 투어 응대 (오전 11시)&#10;예: 비상주 연장 계약서 2건 발송")+"</div>"
+   +"<div class='fd drask'><label>④ 대표님 확인·결정이 필요한 것 <span class='drb opt'>선택</span> <span class='mut'>답을 받아야 진행되는 것만</span></label>"+ta("drAsk",3,"예: 커피머신 AS 접수함. 수리비 5~6만원 예상(부가세 별도) → 진행해도 될까요?")+"</div>"
+   +"<div class='fd'><label>⑤ 전달사항 <span class='drb opt'>선택</span> <span class='mut'>알고만 계시면 되는 것</span></label>"+ta("drMemo",4,"예: 내일 집체교육 3·4부 예정&#10;[알림톡 관련] 연장 요청 2곳, 주소 이전 예정 1곳")+"</div>"
    +"<div style='display:flex;gap:8px;align-items:center;flex-wrap:wrap'><button class='tbm' id='drSave' style='min-height:44px;min-width:140px'>보고 올리기</button><span class='mut' style='font-size:12px'>올린 뒤에도 고칠 수 있어요. 지난 7일까지 작성·수정 가능</span></div>"
    +"<div id='drReply'></div></div>"
    +"<div class='card2'><div class='asect'>🗂 내 지난 보고</div><div id='drHist'></div></div>"
@@ -6726,8 +6726,7 @@ function drEnsurePage(){
   return p;
 }
 function drFill(x){
-  el("drWN").value=(x&&x.work_note)||"";el("drDone").value=(x&&x.done)||"";el("drTodo").value=(x&&x.todo)||"";el("drAsk").value=(x&&x.ask)||"";el("drMemo").value=(x&&x.memo)||"";
-  DR_CNT.forEach(function(c){el("drC_"+c[0]).value=(x&&x.counts&&x.counts[c[0]])||"";});
+  el("drDone").value=(x&&x.done)||"";el("drUndone").value=(x&&x.undone)||"";el("drTodo").value=(x&&x.todo)||"";el("drAsk").value=(x&&x.ask)||"";el("drMemo").value=(x&&x.memo)||"";
   el("drSave").textContent=x?"보고 수정하기":"보고 올리기";
   el("drState").innerHTML=x?"✅ "+esc(fmtDT(x.created_at))+" 제출"+(x.updated_at&&x.updated_at!==x.created_at?" · "+esc(fmtDT(x.updated_at))+" 수정":"")+(x.read_at?" · 대표님 확인함":""):"아직 올리지 않았어요";
   el("drReply").innerHTML=x&&x.reply?"<div class='drrep'><b>💬 대표님 답변</b> <span class='mut'>"+esc(fmtDT(x.reply_at))+"</span><div>"+esc(x.reply).replace(/\n/g,"<br>")+"</div></div>":"";
@@ -6739,9 +6738,11 @@ async function drLoadMine(){
 }
 async function drSave(){
   var done=el("drDone").value.trim();if(!done){uiAlert("① 오늘 한 일을 적어 주세요.");el("drDone").focus();return;}
-  var counts={};DR_CNT.forEach(function(c){var n=parseInt(el("drC_"+c[0]).value,10);if(n>0)counts[c[0]]=n;});
+  var und=el("drUndone").value.trim();
+  if(und){var bad=und.split("\n").map(function(l){return l.trim();}).filter(function(l){return l&&!/(까지|내일|모레|오늘|금일|익일|이번\s*주|다음\s*주|\d{1,2}\s*[\/.월]\s*\d{1,2}|\d{1,2}\s*일|[월화수목금토일]요일)/.test(l);});
+    if(bad.length){uiAlert("② 못한 일에는 언제까지 할지 같이 적어 주세요.\n\n기한이 없는 줄:\n· "+bad.slice(0,3).join("\n· ")+"\n\n예: 정산서 작성 → 12/17(목) 오전까지");el("drUndone").focus();return;}}
   var b=el("drSave");b.disabled=true;
-  var r=await SB.rpc("save_daily_report",{p_date:DR.date||drToday(),p_done:done,p_todo:el("drTodo").value,p_ask:el("drAsk").value,p_memo:el("drMemo").value,p_counts:counts,p_work_note:el("drWN").value});
+  var r=await SB.rpc("save_daily_report",{p_date:DR.date||drToday(),p_done:done,p_undone:und,p_todo:el("drTodo").value,p_ask:el("drAsk").value,p_memo:el("drMemo").value});
   b.disabled=false;
   if(r.error){var m=String(r.error.message||"");uiAlert(m.indexOf("BAD_DATE")>-1?"오늘부터 지난 7일 사이 날짜만 작성할 수 있어요.":errMsg(r.error));return;}
   toast(DR.mine?"보고를 수정했어요.":"업무보고를 올렸어요. 수고하셨습니다!");
@@ -6749,15 +6750,14 @@ async function drSave(){
 }
 function drBody(x){
   var sec=function(t,v,cls){return v?"<div class='drsec "+(cls||"")+"'><b>"+t+"</b><div>"+esc(v).replace(/\n/g,"<br>")+"</div></div>":"";};
-  var cn=DR_CNT.filter(function(c){return x.counts&&x.counts[c[0]];}).map(function(c){return "<span class='pill'>"+c[1]+" "+x.counts[c[0]]+"</span>";}).join(" ");
-  return (cn?"<div style='margin:4px 0'>"+cn+"</div>":"")+sec("한 일",x.done)+sec("못한 일 · 내일 할 일",x.todo)+sec("⚠️ 확인·결정 필요",x.ask,"ask")+sec("전달사항",x.memo)
+  return sec("한 일",x.done)+sec("못한 일 (기한)",x.undone,"und")+sec("내일 할 일",x.todo)+sec("⚠️ 확인·결정 필요",x.ask,"ask")+sec("전달사항",x.memo)
     +(x.reply?"<div class='drrep'><b>💬 대표님 답변</b> <span class='mut'>"+esc(fmtDT(x.reply_at))+"</span><div>"+esc(x.reply).replace(/\n/g,"<br>")+"</div></div>":"");
 }
 async function drLoadHist(){
   var r=await SB.from("daily_reports").select("*").eq("user_id",SESS.uid).order("report_date",{ascending:false}).limit(60);
   DR.hist=r.data||[];var box=el("drHist");
   if(!DR.hist.length){box.innerHTML="<div class='mut'>아직 올린 보고가 없어요.</div>";return;}
-  box.innerHTML=DR.hist.map(function(x){return "<details class='drh'><summary><b>"+drLabel(String(x.report_date).slice(0,10))+"</b>"+(x.work_note?" <span class='mut'>"+esc(x.work_note)+"</span>":"")+(x.ask?" <span class='drtag ask'>결정 요청</span>":"")+(x.reply?" <span class='drtag rep'>답변 있음</span>":x.read_at?" <span class='drtag'>확인됨</span>":"")+"</summary>"+drBody(x)+"</details>";}).join("");
+  box.innerHTML=DR.hist.map(function(x){return "<details class='drh'><summary><b>"+drLabel(String(x.report_date).slice(0,10))+"</b>"+(x.undone?" <span class='drtag'>못한 일</span>":"")+(x.ask?" <span class='drtag ask'>결정 요청</span>":"")+(x.reply?" <span class='drtag rep'>답변 있음</span>":x.read_at?" <span class='drtag'>확인됨</span>":"")+"</summary>"+drBody(x)+"</details>";}).join("");
 }
 /* 대표 전용: 날짜별 모아보기 */
 async function drLoadAll(){
@@ -6780,7 +6780,7 @@ async function drLoadAll(){
   if(miss.length)h+="<div class='drmiss'>아직 안 올린 사람: "+miss.map(function(o){return "<b>"+esc(o.name)+"</b>"+(o.br?"<small> "+esc(o.br)+"</small>":"");}).join(", ")+" <span class='mut'>(이날 근무 예정 기준)</span></div>";
   if(open.length)h+="<div class='dropen'>⏳ 답변을 기다리는 지난 결정 요청 "+open.length+"건: "+open.slice(0,8).map(function(x){return "<a href='#' data-go='"+String(x.report_date).slice(0,10)+"'>"+esc(x.name)+" "+drLabel(String(x.report_date).slice(0,10))+"</a>";}).join(" · ")+"</div>";
   if(!got.length)h+="<div class='mut' style='padding:8px 0'>"+(DR.onlyAsk?"결정 요청이 있는 보고가 없어요.":"이날 올라온 보고가 없어요.")+"</div>";
-  h+=got.map(function(o){var x=o.x;return "<div class='drcard"+(x.ask&&!x.reply?" hasask":"")+"' data-id='"+x.id+"'><div class='drhd'><b>"+esc(o.name)+"</b>"+(o.br?" <span class='mut'>"+esc(o.br)+"</span>":"")+(x.work_note?" <span class='pill'>"+esc(x.work_note)+"</span>":"")+"<span class='mut' style='margin-left:auto;font-size:11.5px'>"+esc(fmtDT(x.created_at))+(x.read_at?" · 확인함":"")+"</span></div>"+drBody(x)
+  h+=got.map(function(o){var x=o.x;return "<div class='drcard"+(x.ask&&!x.reply?" hasask":"")+"' data-id='"+x.id+"'><div class='drhd'><b>"+esc(o.name)+"</b>"+(o.br?" <span class='mut'>"+esc(o.br)+"</span>":"")+"<span class='mut' style='margin-left:auto;font-size:11.5px'>"+esc(fmtDT(x.created_at))+(x.read_at?" · 확인함":"")+"</span></div>"+drBody(x)
     +"<div class='dract'><textarea rows='2' placeholder='답변 (선택) — 적으면 이 직원 화면에 보여요'>"+esc(x.reply||"")+"</textarea><div style='display:flex;gap:6px;flex-wrap:wrap'><button class='tbm' data-a='reply'>"+(x.reply?"답변 수정":"답변 보내기")+"</button>"+(x.read_at?"":"<button class='tbo' data-a='read'>✔ 확인만</button>")+"</div></div></div>";}).join("");
   card.innerHTML=h;
   card.querySelectorAll("[data-dr]").forEach(function(b){b.addEventListener("click",function(){var a=+this.getAttribute("data-dr");DR.view=a===0?drToday():drShift(DR.view||drToday(),a);drLoadAll();});});
@@ -6796,13 +6796,12 @@ async function drLoadAll(){
 async function rDaily(){
   var p=drEnsurePage();if(!p)return;
   try{var c=await SB.rpc("is_ceo");DR.ceo=!!c.data;}catch(e){DR.ceo=false;}
-  el("drCntWrap").style.display="";
   if(!DR.date){DR.date=drToday();await drLoadMine();}
   drLoadHist();if(DR.ceo)drLoadAll();
 }
 (function(){
   var st=document.createElement("style");
-  st.textContent=".drcnt{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:13px}.drcnt input{width:52px!important;text-align:right;padding:6px 8px}.drask textarea{border-color:#e0a030;background:#fffaf0}"
+  st.textContent=".drb{display:inline-block;font-size:10.5px;font-weight:700;border-radius:4px;padding:1px 6px;vertical-align:1px}.drb.req{background:#b3261e;color:#fff}.drb.opt{background:#e8ebe9;color:#666}.drlegend{font-size:11.5px;color:#666;margin:-2px 0 10px}.drsec.und{background:#f6f7f6;border-radius:8px;padding:8px 10px}.drask textarea{border-color:#e0a030;background:#fffaf0}"
    +".drsec{margin:8px 0;font-size:13.5px;line-height:1.6}.drsec>b{display:block;font-size:12px;color:#0B4E22;margin-bottom:2px}.drsec.ask{background:#fff4e5;border:1px solid #f1c27d;border-radius:8px;padding:8px 10px}.drsec.ask>b{color:#a35c00}"
    +".drrep{background:#eef5f0;border-radius:8px;padding:8px 10px;margin-top:8px;font-size:13.5px;line-height:1.6}.drh{border-bottom:1px solid #e6ece8;padding:8px 0}.drh summary{cursor:pointer;font-size:13.5px}"
    +".drtag{font-size:11px;border-radius:10px;padding:1px 8px;background:#eee;color:#555;margin-left:4px}.drtag.ask{background:#fff0d6;color:#a35c00}.drtag.rep{background:#dfeee4;color:#0B4E22}"
