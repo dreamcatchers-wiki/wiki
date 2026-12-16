@@ -6946,5 +6946,41 @@ rDaily=async function(){
   try{["drDone","drHist"].forEach(function(id){var c=el(id)&&el(id).closest(".card2");if(c)c.style.display=DR.ceo?"none":"";});}catch(e){}
   return x;
 };
+/* ══ v49: 대표는 업무보고를 탭 줄(관리 오른쪽)에 + 새 보고 배지 · 직원은 상단 버튼 ══ */
+var _updateBadges49=updateBadges;
+updateBadges=async function(){
+  await _updateBadges49.apply(this,arguments);
+  if(!SESS||!SB||!drTabOk())return;
+  try{
+    if(DR.ceoKnown==null){var c=await SB.rpc("is_ceo");DR.ceoKnown=!!c.data;DR.ceo=DR.ceoKnown;}
+    var b=el("drHdrBtn"),t=el("tdr"),adm=el("tadm");
+    if(!DR.ceoKnown){if(b)b.style.display="";if(t)t.style.display="none";return;}
+    if(b)b.style.display="none";
+    if(t){
+      if(adm&&adm.nextSibling!==t)adm.parentNode.insertBefore(t,adm.nextSibling);
+      var from=drShift(drToday(),-14);
+      var q=await SB.from("daily_reports").select("id",{count:"exact",head:true}).is("read_at",null).gte("report_date",from);
+      t.innerHTML="📝 업무보고"+(q.count?" <span class='tbadge'>새 보고 "+q.count+"</span>":"");
+      t.style.display="";
+    }
+    if(typeof tabsLayout==="function")tabsLayout();
+  }catch(e){}
+};
+var _drLoadAll49=drLoadAll;
+drLoadAll=async function(){
+  var x=await _drLoadAll49.apply(this,arguments);
+  try{
+    var card=el("drAllCard"),un=(DR.all||[]).filter(function(r){return !r.read_at&&r.login_id!==SESS.id;});
+    var pill=card&&card.querySelector(".pill");
+    if(pill&&un.length&&!el("drReadAll")){
+      var b=document.createElement("button");b.className="tbo";b.id="drReadAll";b.style.cssText="padding:5px 10px;font-size:12px";b.textContent="✔ 이날 보고 "+un.length+"건 모두 확인";
+      pill.parentNode.insertBefore(b,pill.nextSibling);
+      b.addEventListener("click",async function(){b.disabled=true;for(var i=0;i<un.length;i++){await SB.rpc("reply_daily_report",{p_id:un[i].id,p_reply:null});}toast(un.length+"건을 확인으로 표시했어요.");drLoadAll();});
+    }
+    card.querySelectorAll(".drcard").forEach(function(c){var id=+c.getAttribute("data-id"),r=(DR.all||[]).filter(function(z){return z.id===id;})[0];if(r&&!r.read_at&&!c.querySelector(".drnew")){var s=document.createElement("span");s.className="tbadge drnew";s.textContent="NEW";var hd=c.querySelector(".drhd b");if(hd)hd.parentNode.insertBefore(s,hd.nextSibling);}});
+  }catch(e){}
+  try{updateBadges();}catch(e){}
+  return x;
+};
 </script>
 </body></html>
