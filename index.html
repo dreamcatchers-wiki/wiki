@@ -6911,5 +6911,33 @@ rDaily=async function(){
   return x;
 };
 (function(){var st=document.createElement("style");st.textContent=".drsf{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:13px}.drsf input[type=date]{max-width:150px}.drsq{display:flex;gap:4px;flex-wrap:wrap}.drsq .tbo{padding:5px 10px;font-size:12px}#drsOut mark{background:#ffe58a;padding:0 1px;border-radius:2px}";document.head.appendChild(st);})();
+/* ══ v46: 업무보고를 상단 버튼으로 · '저장됨' 표시는 저장할 때만 ══ */
+var _setSvst46=setSvst,_svstT=null;
+setSvst=function(state){
+  _setSvst46.apply(this,arguments);
+  var e=el("svst");if(!e)return;
+  if(_svstT){clearTimeout(_svstT);_svstT=null;}
+  if(state==="saving"||state==="error")return;
+  if(e._wasBusy){e._wasBusy=false;_svstT=setTimeout(function(){e.style.display="none";},2500);}else e.style.display="none";
+};
+(function(){var o=setSvst;setSvst=function(state){var e=el("svst");if(e&&(state==="saving"||state==="error"))e._wasBusy=true;return o.apply(this,arguments);};})();
+(function(){
+  var st=document.createElement("style");
+  st.textContent=".hbtn.hdr-dr{background:#fff;color:#0B4E22;font-weight:700;border-color:#fff}.hbtn.hdr-dr:hover{background:#eef5f0}.hbtn.hdr-dr.on{background:#c8f0d8}.hdr-dr .s{display:none}@media(max-width:600px){.hdr-dr .l{display:none}.hdr-dr .s{display:inline}}";
+  document.head.appendChild(st);
+  var gs=el("gsbtn");
+  if(gs&&!el("drHdrBtn")){var b=document.createElement("button");b.className="hbtn hdr-dr";b.id="drHdrBtn";b.style.display="none";b.title="오늘 업무보고 쓰기";b.innerHTML="📝 <span class='l'>업무보고</span><span class='s'>보고</span>";gs.parentNode.insertBefore(b,gs);b.addEventListener("click",function(){goTab("daily");window.scrollTo(0,0);});}
+  var s=el("svst");if(s)s.style.display="none";
+})();
+var _goTab46=goTab;
+goTab=function(t){var x=_goTab46.apply(this,arguments);var b=el("drHdrBtn");if(b)b.classList.toggle("on",TAB==="daily");return x;};
+var _updateBadges46=updateBadges;
+updateBadges=async function(){
+  await _updateBadges46.apply(this,arguments);
+  var b=el("drHdrBtn"),t=el("tdr");
+  if(b)b.style.display=drTabOk()?"":"none";
+  if(t)t.style.display="none";
+  if(typeof tabsLayout==="function")tabsLayout();
+};
 </script>
 </body></html>
