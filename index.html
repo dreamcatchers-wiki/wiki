@@ -6835,5 +6835,81 @@ updateBadges=async function(){
   t.style.display=drTabOk()?"":"none";
   if(typeof tabsLayout==="function")tabsLayout();
 };
+/* ══ v45: 업무보고 검색 · 기간 지정 엑셀 내려받기 (대표 전용) ══ */
+var DRS={rows:[],shown:[]};
+function drsEnsure(){
+  if(el("drSearchCard"))return el("drSearchCard");
+  var all=el("drAllCard");if(!all)return null;
+  var c=document.createElement("div");c.className="card2";c.id="drSearchCard";
+  var t=drToday();
+  c.innerHTML="<div class='asect'>🔍 업무보고 검색 · 내려받기 <span class='mut'>대표님만 보여요 · 보고는 기간 제한 없이 계속 쌓여요</span></div>"
+   +"<div class='drsf'><label>기간 <input type='date' id='drsFrom' value='"+drShift(t,-30)+"'> ~ <input type='date' id='drsTo' value='"+t+"'></label>"
+   +"<span class='drsq'><button class='tbo' data-q='7'>최근 7일</button><button class='tbo' data-q='30'>30일</button><button class='tbo' data-q='90'>3개월</button><button class='tbo' data-q='365'>1년</button><button class='tbo' data-q='all'>전체</button></span></div>"
+   +"<div class='drsf'><select id='drsWho'><option value=''>전체 직원</option></select><input type='text' id='drsKw' placeholder='검색어 (예: 커피머신, 305호, 정산)' style='flex:1;min-width:180px'>"
+   +"<label style='font-size:12.5px;white-space:nowrap'><input type='checkbox' id='drsAsk'> 결정 요청만</label></div>"
+   +"<div class='drsf'><button class='tbm' id='drsGo' style='min-height:42px;min-width:110px'>검색</button><button class='tbo' id='drsXls' style='min-height:42px'>📊 이 조건으로 엑셀 내려받기</button><span class='mut' id='drsCnt' style='font-size:12px'></span></div>"
+   +"<div id='drsOut'></div>";
+  all.parentNode.insertBefore(c,all.nextSibling);
+  var sel=c.querySelector("#drsWho");
+  ((WH&&WH.list)||[]).map(function(p){return {p:p,r:whRank(p,p.login_id)};}).sort(function(a,b){return a.r-b.r;}).forEach(function(o){if(o.p.login_id===SESS.id)return;var op=document.createElement("option");op.value=o.p.login_id;var br=(typeof calBrOf==="function")?calBrOf(o.p.login_id):"";op.textContent=o.p.name+(br?" ("+br+")":"");sel.appendChild(op);});
+  c.querySelectorAll("[data-q]").forEach(function(b){b.addEventListener("click",function(){var q=this.getAttribute("data-q"),t2=drToday();el("drsTo").value=t2;el("drsFrom").value=q==="all"?"2026-01-01":drShift(t2,-(+q));drsRun();});});
+  el("drsGo").addEventListener("click",drsRun);
+  el("drsKw").addEventListener("keydown",function(e){if(e.key==="Enter")drsRun();});
+  el("drsXls").addEventListener("click",drsExport);
+  return c;
+}
+async function drsFetch(){
+  var f=el("drsFrom").value,t=el("drsTo").value,who=el("drsWho").value;
+  if(!f||!t||f>t){uiAlert("기간을 다시 확인해 주세요.");return null;}
+  var out=[],page=0;
+  while(page<20){
+    var q=SB.from("daily_reports").select("*").gte("report_date",f).lte("report_date",t).order("report_date",{ascending:false}).order("login_id").range(page*1000,page*1000+999);
+    if(who)q=q.eq("login_id",who);
+    var r=await q;if(r.error){uiAlert(errMsg(r.error));return null;}
+    out=out.concat(r.data||[]);if((r.data||[]).length<1000)break;page++;
+  }
+  var kws=el("drsKw").value.trim().toLowerCase().split(/\s+/).filter(Boolean),ask=el("drsAsk").checked;
+  return out.filter(function(x){
+    if(ask&&!x.ask)return false;
+    if(!kws.length)return true;
+    var hay=[x.name,x.done,x.undone,x.todo,x.ask,x.memo,x.reply].join("\n").toLowerCase();
+    return kws.every(function(k){return hay.indexOf(k)>-1;});
+  });
+}
+function drsMark(html,kws){
+  kws.forEach(function(k){if(k.length<1)return;var re=new RegExp("("+k.replace(/[.*+?^{}$()|[\]\\]/g,"\\$&")+")(?![^<]*>)","gi");html=html.replace(re,"<mark>$1</mark>");});
+  return html;
+}
+async function drsRun(){
+  var out=el("drsOut");out.innerHTML="<div class='mut'>찾는 중…</div>";
+  var rows=await drsFetch();if(!rows){out.innerHTML="";return;}
+  DRS.rows=rows;
+  var kws=el("drsKw").value.trim().split(/\s+/).filter(Boolean).map(function(k){return esc(k);});
+  el("drsCnt").textContent=rows.length+"건"+(rows.length>200?" (화면에는 200건까지 · 엑셀에는 전부)":"");
+  if(!rows.length){out.innerHTML="<div class='mut' style='padding:8px 0'>조건에 맞는 보고가 없어요.</div>";return;}
+  out.innerHTML=rows.slice(0,200).map(function(x){
+    var br=(typeof calBrOf==="function")?calBrOf(x.login_id):"";
+    return "<details class='drh'"+(kws.length?" open":"")+"><summary><b>"+drLabel(String(x.report_date).slice(0,10))+"</b> <span class='mut'>"+String(x.report_date).slice(0,4)+"</span> · <b>"+esc(x.name||"")+"</b>"+(br?" <span class='mut'>"+esc(br)+"</span>":"")
+      +(x.undone?" <span class='drtag'>못한 일</span>":"")+(x.ask?" <span class='drtag ask'>결정 요청</span>":"")+(x.reply?" <span class='drtag rep'>답변함</span>":"")+"</summary>"+drsMark(drBody(x),kws)+"</details>";
+  }).join("");
+}
+async function drsExport(){
+  var rows=await drsFetch();if(!rows)return;
+  if(!rows.length){uiAlert("조건에 맞는 보고가 없어요.");return;}
+  var head=["날짜","이름","지점·부서","한 일","못한 일(기한)","내일 할 일","확인·결정 요청","전달사항","대표 답변","답변 시각","제출 시각","수정 시각"];
+  var data=rows.slice().sort(function(a,b){return String(a.report_date).localeCompare(String(b.report_date))||String(a.login_id).localeCompare(String(b.login_id));}).map(function(x){
+    var p=PEOPLE[x.login_id]||{},br=(typeof calBrOf==="function"&&calBrOf(x.login_id))||[p.dept,p.title].filter(Boolean).join(" ");
+    return [String(x.report_date).slice(0,10),x.name||"",br,x.done||"",x.undone||"",x.todo||"",x.ask||"",x.memo||"",x.reply||"",x.reply_at?fmtTime(x.reply_at):"",fmtTime(x.created_at),x.updated_at&&x.updated_at!==x.created_at?fmtTime(x.updated_at):""];
+  });
+  downloadCsv("업무보고_"+el("drsFrom").value+"_"+el("drsTo").value+".csv",[head].concat(data));
+  toast(rows.length+"건을 내려받았어요. 엑셀에서 바로 열려요.");
+}
+var _rDaily45=rDaily;
+rDaily=async function(){
+  var x=await _rDaily45.apply(this,arguments);
+  if(DR.ceo){try{await whLoad();}catch(e){}drsEnsure();}
+  return x;
+};
+(function(){var st=document.createElement("style");st.textContent=".drsf{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:13px}.drsf input[type=date]{max-width:150px}.drsq{display:flex;gap:4px;flex-wrap:wrap}.drsq .tbo{padding:5px 10px;font-size:12px}#drsOut mark{background:#ffe58a;padding:0 1px;border-radius:2px}";document.head.appendChild(st);})();
 </script>
 </body></html>
