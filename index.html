@@ -6714,7 +6714,7 @@ function drEnsurePage(){
    +"<div class='fd'><label>① 오늘 한 일 <span class='drb req'>필수</span></label>"+ta("drDone",6,"한 줄에 하나씩 적어 주세요.&#10;- 우편물 전달&#10;- 2인실 창측 투어 문의 고객 연락: 내일 오전 방문 예정")+"</div>"
    +"<div class='fd'><label>② 오늘 못한 일 <span class='drb opt'>선택</span> <span class='mut'>적을 때는 <b>언제까지 할지</b> 꼭 같이 적기</span></label>"+ta("drUndone",3,"예: 305호 퇴실 정산서 작성 → 12/17(목) 오전까지&#10;예: 복합기 카운트 확인 → 내일까지")+"</div>"
    +"<div class='fd'><label>③ 내일 할 일 <span class='drb opt'>선택</span></label>"+ta("drTodo",3,"예: 2인실 창측 투어 응대 (오전 11시)&#10;예: 비상주 연장 계약서 2건 발송")+"</div>"
-   +"<div class='fd drask'><label>④ 대표님 확인·결정이 필요한 것 <span class='drb opt'>선택</span> <span class='mut'>답을 받아야 진행되는 것만</span></label>"+ta("drAsk",3,"예: 커피머신 AS 접수함. 수리비 5~6만원 예상(부가세 별도) → 진행해도 될까요?")+"<div class='drhelp'>💡 이 칸에 적으면 대표님 화면에 <b>결정 요청</b>으로 따로 표시돼요. 대표님이 답변하면 <b>알림톡</b>으로 바로 알려 드려요.</div></div>"
+   +"<div class='fd drask'><label>④ 대표님 확인·결정이 필요한 것 <span class='drb opt'>선택</span> <span class='mut'>답을 받아야 진행되는 것만</span></label><div class='drhelp'>💡 이 칸에 적으면 대표님 화면에 <b>결정 요청</b>으로 따로 표시돼요. 대표님이 답변하면 <b>알림톡</b>으로 바로 알려 드려요.</div>"+ta("drAsk",3,"예: 커피머신 AS 접수함. 수리비 5~6만원 예상(부가세 별도) → 진행해도 될까요?")+"</div>"
    +"<div class='fd'><label>⑤ 전달사항 <span class='drb opt'>선택</span> <span class='mut'>알고만 계시면 되는 것</span></label>"+ta("drMemo",4,"예: 내일 집체교육 3·4부 예정&#10;[알림톡 관련] 연장 요청 2곳, 주소 이전 예정 1곳")+"</div>"
    +"<div style='display:flex;gap:8px;align-items:center;flex-wrap:wrap'><button class='tbm' id='drSave' style='min-height:44px;min-width:140px'>보고 올리기</button><span class='mut' style='font-size:12px'>올린 뒤에도 고칠 수 있어요. 지난 7일까지 작성·수정 가능</span></div>"
    +"<div id='drReply'></div></div>"
@@ -6801,7 +6801,7 @@ async function rDaily(){
 }
 (function(){
   var st=document.createElement("style");
-  st.textContent=".drhelp{font-size:12px;color:#a35c00;background:#fff4e5;border-radius:6px;padding:6px 10px;margin-top:6px;line-height:1.5}.drb{display:inline-block;font-size:10.5px;font-weight:700;border-radius:4px;padding:1px 6px;vertical-align:1px}.drb.req{background:#b3261e;color:#fff}.drb.opt{background:#e8ebe9;color:#666}.drlegend{font-size:11.5px;color:#666;margin:-2px 0 10px}.drsec.und{background:#f6f7f6;border-radius:8px;padding:8px 10px}.drask textarea{border-color:#e0a030;background:#fffaf0}"
+  st.textContent=".drhelp{font-size:12px;color:#a35c00;line-height:1.5;margin:2px 0 8px}.fd.drask{border:1.5px solid #f1c27d;border-radius:10px;padding:12px 14px;background:#fffaf0;margin:16px 0}.fd.drask textarea{background:#fff}.drb{display:inline-block;font-size:10.5px;font-weight:700;border-radius:4px;padding:1px 6px;vertical-align:1px}.drb.req{background:#b3261e;color:#fff}.drb.opt{background:#e8ebe9;color:#666}.drlegend{font-size:11.5px;color:#666;margin:-2px 0 10px}.drsec.und{background:#f6f7f6;border-radius:8px;padding:8px 10px}.drask textarea{border-color:#e0a030;background:#fffaf0}"
    +".drsec{margin:8px 0;font-size:13.5px;line-height:1.6}.drsec>b{display:block;font-size:12px;color:#0B4E22;margin-bottom:2px}.drsec.ask{background:#fff4e5;border:1px solid #f1c27d;border-radius:8px;padding:8px 10px}.drsec.ask>b{color:#a35c00}"
    +".drrep{background:#eef5f0;border-radius:8px;padding:8px 10px;margin-top:8px;font-size:13.5px;line-height:1.6}.drh{border-bottom:1px solid #e6ece8;padding:8px 0}.drh summary{cursor:pointer;font-size:13.5px}"
    +".drtag{font-size:11px;border-radius:10px;padding:1px 8px;background:#eee;color:#555;margin-left:4px}.drtag.ask{background:#fff0d6;color:#a35c00}.drtag.rep{background:#dfeee4;color:#0B4E22}"
