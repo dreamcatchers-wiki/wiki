@@ -6790,7 +6790,7 @@ async function drLoadAll(){
     var c=this.closest(".drcard"),id=+c.getAttribute("data-id"),a=this.getAttribute("data-a"),txt=c.querySelector("textarea").value.trim();
     if(a==="reply"&&!txt){uiAlert("답변 내용을 적어 주세요. 확인만 하려면 '✔ 확인만'을 누르세요.");return;}
     var r=await SB.rpc("reply_daily_report",{p_id:id,p_reply:a==="reply"?txt:null});
-    if(r.error){uiAlert(errMsg(r.error));return;}toast(a==="reply"?"답변을 보냈어요.":"확인으로 표시했어요.");drLoadAll();
+    if(r.error){uiAlert(errMsg(r.error));return;}toast(a==="reply"?"답변을 보냈어요.":"확인으로 표시했어요.");if(a==="reply")notify("daily_reply",id);drLoadAll();
   });});
 }
 async function rDaily(){
