@@ -6939,5 +6939,12 @@ updateBadges=async function(){
   if(t)t.style.display="none";
   if(typeof tabsLayout==="function")tabsLayout();
 };
+/* ══ v48: 대표 화면에서는 업무보고 작성 칸·내 지난 보고 숨김 ══ */
+var _rDaily48=rDaily;
+rDaily=async function(){
+  var x=await _rDaily48.apply(this,arguments);
+  try{["drDone","drHist"].forEach(function(id){var c=el(id)&&el(id).closest(".card2");if(c)c.style.display=DR.ceo?"none":"";});}catch(e){}
+  return x;
+};
 </script>
 </body></html>
