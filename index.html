@@ -1838,7 +1838,7 @@ async function rChanges(){
 }
 
 /* ══ 파일: 위키 직접 업로드(민감 문서) + 구글드라이브 링크(대용량) ══ */
-function safeName(n){return String(n).replace(/[^\w.\-가-힣]+/g,"_").slice(-80)||"file";}
+function safeName(n){n=String(n==null?"":n);var i=n.lastIndexOf("."),ext=i>0?n.slice(i+1).replace(/[^A-Za-z0-9]/g,"").slice(0,8).toLowerCase():"";var base=(i>0?n.slice(0,i):n).replace(/[^A-Za-z0-9_\-]+/g,"_").replace(/_+/g,"_").replace(/^_+|_+$/g,"").slice(-60);return (base||"file")+(ext?"."+ext:"");} /* v52: 저장 경로는 영문·숫자만(한글 파일명은 Storage가 거부) — 화면에 보이는 이름은 원래 이름 그대로 */
 async function uploadFiles(isHQf,fileList){
   var arr=Array.from(fileList||[]);if(!arr.length)return;
   var big=arr.filter(function(f){return f.size>50*1024*1024;});
