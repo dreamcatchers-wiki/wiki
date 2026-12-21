@@ -4879,8 +4879,8 @@ async function renderNoticeFiles(box,files){
   if(!files.length){box.innerHTML="";return;}
   var imgs=files.filter(function(f){return f.image;}),docs=files.filter(function(f){return !f.image;});
   box.innerHTML=(imgs.length?"<div class='ntimgs' style='display:flex;flex-direction:column;gap:8px;margin-top:12px'>"+imgs.map(function(f,i){return "<img data-i='"+i+"' alt='"+esc(f.name)+"' style='max-width:100%;border-radius:10px;border:.5px solid rgba(0,0,0,.1);cursor:zoom-in;background:#f0efe9;min-height:60px'>";}).join("")+"</div>":"")
-    +(docs.length?"<div style='margin-top:10px'>"+docs.map(function(f,i){return "<button class='tbo ntdl' data-i='"+i+"' style='margin:4px 6px 0 0'>📎 "+esc(f.name)+" <span class='mut'>"+ntFmtSize(f.size)+"</span></button>";}).join("")+"</div>":"");
-  box.querySelectorAll(".ntdl").forEach(function(b){b.addEventListener("click",function(){var f=docs[+this.getAttribute("data-i")];downloadStored(f.path,f.name);});});
+    +(imgs.length?"<div style='margin-top:8px'>"+imgs.map(function(f,i){return "<button class='tbo ntdli' data-i='"+i+"' style='margin:4px 6px 0 0'>⬇ "+esc(f.name)+" 내려받기 <span class='mut'>"+ntFmtSize(f.size)+"</span></button>";}).join("")+"</div>":"")+(docs.length?"<div style='margin-top:10px'>"+docs.map(function(f,i){return "<button class='tbo ntdl' data-i='"+i+"' style='margin:4px 6px 0 0'>📎 "+esc(f.name)+" 내려받기 <span class='mut'>"+ntFmtSize(f.size)+"</span></button>";}).join("")+"</div>":"");
+  box.querySelectorAll(".ntdl").forEach(function(b){b.addEventListener("click",function(){var f=docs[+this.getAttribute("data-i")];downloadStored(f.path,f.name);});});box.querySelectorAll(".ntdli").forEach(function(b){b.addEventListener("click",function(){var f=imgs[+this.getAttribute("data-i")];downloadStored(f.path,f.name);});});
   var nodes=box.querySelectorAll(".ntimgs img");
   for(var i=0;i<nodes.length;i++){
     (function(node,f){
