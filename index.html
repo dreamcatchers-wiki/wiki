@@ -6714,7 +6714,7 @@ function drEnsurePage(){
    +"<div class='fd'><label>① 오늘 한 일 <span class='drb req'>필수</span></label>"+ta("drDone",6,"한 줄에 하나씩 적어 주세요.&#10;- 우편물 전달&#10;- 2인실 창측 투어 문의 고객 연락: 내일 오전 방문 예정")+"</div>"
    +"<div class='fd'><label>② 오늘 못한 일 <span class='drb opt'>선택</span> <span class='mut'>적을 때는 <b>언제까지 할지</b> 꼭 같이 적기</span></label>"+ta("drUndone",3,"예: 305호 퇴실 정산서 작성 → 12/17(목) 오전까지&#10;예: 복합기 카운트 확인 → 내일까지")+"</div>"
    +"<div class='fd'><label>③ 내일 할 일 <span class='drb opt'>선택</span></label>"+ta("drTodo",3,"예: 2인실 창측 투어 응대 (오전 11시)&#10;예: 비상주 연장 계약서 2건 발송")+"</div>"
-   +"<div class='fd drask'><label>④ 대표님 확인·결정이 필요한 것 <span class='drb opt'>선택</span> <span class='mut'>답을 받아야 진행되는 것만</span></label><div class='drhelp'>💡 이 칸에 적으면 대표님 화면에 <b>결정 요청</b>으로 따로 표시돼요. 대표님이 답변하면 <b>알림톡</b>으로 바로 알려 드려요.</div>"+ta("drAsk",3,"예: 커피머신 AS 접수함. 수리비 5~6만원 예상(부가세 별도) → 진행해도 될까요?")+"</div>"
+   +"<div class='fd drask'><label>④ 대표님 확인·결정이 필요한 것 <span class='drb opt'>선택</span> <span class='mut'>답을 받아야 진행되는 것만</span></label><div class='drhelp'>💡 이 칸에 적으면 대표님 화면에 <b>결정 요청</b>으로 따로 표시돼요. 대표님이 답변하면 다음에 운영위키에 들어올 때 <b>팝업</b>으로 알려 드려요.</div>"+ta("drAsk",3,"예: 커피머신 AS 접수함. 수리비 5~6만원 예상(부가세 별도) → 진행해도 될까요?")+"</div>"
    +"<div class='fd'><label>⑤ 전달사항 <span class='drb opt'>선택</span> <span class='mut'>알고만 계시면 되는 것</span></label>"+ta("drMemo",4,"예: 내일 집체교육 3·4부 예정&#10;[알림톡 관련] 연장 요청 2곳, 주소 이전 예정 1곳")+"</div>"
    +"<div style='display:flex;gap:8px;align-items:center;flex-wrap:wrap'><button class='tbm' id='drSave' style='min-height:44px;min-width:140px'>보고 올리기</button><span class='mut' style='font-size:12px'>올린 뒤에도 고칠 수 있어요. 지난 7일까지 작성·수정 가능</span></div>"
    +"<div id='drReply'></div></div>"
@@ -7103,7 +7103,7 @@ function drActFix(){
     act.innerHTML=(r.ask?"<div class='drbox ask'><label>⚠️ 결정 요청에 답변</label><textarea class='t-rep' rows='2' placeholder='위 확인·결정 필요 사항에 대한 답을 적어 주세요'>"+esc(r.reply||"")+"</textarea><div><button class='tbm' data-b='reply'>"+(r.reply?"결정 답변 수정":"결정 답변 보내기")+"</button></div></div>":"")
       +"<div class='drbox'><label>💬 업무보고 코멘트 <span class='mut'>선택 · 보고 전체에 대한 한마디</span></label><textarea class='t-cmt' rows='2' placeholder='예: 수고했어요. 투어 고객은 내일 한 번 더 연락해 주세요.'>"+esc(r.comment||"")+"</textarea>"
       +"<div style='display:flex;gap:6px;flex-wrap:wrap'><button class='tbm' data-b='comment'>"+(r.comment?"코멘트 수정":"코멘트 보내기")+"</button>"+(r.read_at?"":"<button class='tbo' data-b='read'>✔ 확인만</button>")+"</div></div>"
-      +"<div class='mut' style='font-size:11.5px'>답변·코멘트를 보내면 직원 화면에 표시되고, 알림톡으로도 알려 줘요.</div>";
+      +"<div class='mut' style='font-size:11.5px'>답변·코멘트를 보내면 직원이 다음에 운영위키에 들어올 때 팝업으로 떠요.</div>";
     act.querySelectorAll("[data-b]").forEach(function(b){b.addEventListener("click",async function(){
       var a=this.getAttribute("data-b"),r2;
       if(a==="read"){r2=await SB.rpc("reply_daily_report",{p_id:id,p_reply:null});}
@@ -7116,7 +7116,7 @@ function drActFix(){
       }
       if(r2.error){uiAlert(errMsg(r2.error));return;}
       toast(a==="reply"?"결정 답변을 보냈어요.":a==="comment"?"코멘트를 보냈어요.":"확인으로 표시했어요.");
-      if(a==="reply")notify("daily_reply",id);if(a==="comment")notify("daily_comment",id);
+      
       drLoadAll();
     });});
   });
@@ -7124,5 +7124,352 @@ function drActFix(){
 var _drAll51=drLoadAll;
 drLoadAll=async function(){var x=await _drAll51.apply(this,arguments);try{drActFix();}catch(e){}return x;};
 (function(){var st=document.createElement("style");st.textContent=".drbox{border:1px solid #dfe5e1;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;background:#fff}.drbox.ask{border-color:#e6b86a;background:#fff8ec}.drbox label{font-size:12.5px;font-weight:700;color:#333}.drbox.ask label{color:#a35c00}.drbox textarea{width:100%;box-sizing:border-box}";document.head.appendChild(st);})();
+
+/* ══ v54: 🛠 시설 고장·수리 기록 — 사진 첨부 등록 → 처리 내용(어떻게·누가·어느 업체) 기록 → 지점 간 사례·업체 연락처 축적 ══ */
+var FAC={list:[],loaded:false,f:{branch:"",status:"open",cat:"",q:"",type:""},open:{},urls:{}};
+var FAC_CATS=["전기·조명","냉난방·공조","도어락·출입","수도·배관·화장실","인터넷·네트워크","복합기·IT기기","IoT·스위치","가구·집기","벽·바닥·천장","건물·공용부","기타"];
+var FAC_PAYERS=["회사(본사) 부담","건물주·관리실 부담","업체 무상 A/S","가맹점 부담","입주사 부담"];
+var FAC_FR="__fr__";
+var FAC_HANDLERS=["매니저가 직접 해결","드림캐쳐스 본사 직원이 해결","외부 업체","건물 관리실","제조사 A/S"];
+var FAC_EXT=["외부 업체","제조사 A/S"];
+function facStL(v){return v==="완료"?"해결 완료":v==="처리중"?"조치 중":"조치 전";}
+function facStOpt(cur){return ["접수","처리중","완료"].map(function(v){return "<option value='"+v+"'"+(v===cur?" selected":"")+">"+facStL(v)+"</option>";}).join("");}
+function facTabOk(){return !!(SESS&&SESS.id==="jsw");} /* 대표 확인 전까지 jsw만 */
+function facBranches(){var a=((APP&&APP.branches)||[]).map(function(b){return b.name;}).filter(function(n){return n&&n!==COMMON_BR;});FAC.list.forEach(function(x){if(x.store_type!=="가맹"&&a.indexOf(x.branch)===-1)a.push(x.branch);});return a;}
+function facFrBranches(){var a=[];FAC.list.forEach(function(x){if(x.store_type==="가맹"&&a.indexOf(x.branch)===-1)a.push(x.branch);});return a.sort();}
+function facBrLabel(x){return (x.store_type==="가맹"?"<span class='pill facfr'>가맹</span> ":"")+esc(x.branch);}
+function facMyBranch(){var b=((SESS&&SESS.branches)||[]).filter(function(n){return n&&n!==COMMON_BR;});return b[0]||"";}
+function facCanEdit(x){return !!(SESS&&(x.user_id===SESS.uid||SESS.hq));}
+function facCanAct(x){return !!(SESS&&(x.user_id===SESS.uid||SESS.hq||(SESS.branches||[]).indexOf(x.branch)>-1));}
+function facDate(d){if(!d)return "";var t=String(d);if(t.length>10){try{t=new Date(new Date(t).getTime()+9*3600*1000).toISOString();}catch(e){}}var s=t.slice(0,10).split("-");return (+s[1])+"/"+(+s[2]);}
+function facWon(n){return n==null?"":Number(n).toLocaleString("ko-KR")+"원";}
+function facOpt(list,cur,first){return (first!=null?"<option value=''>"+first+"</option>":"")+list.map(function(v){return "<option"+(v===cur?" selected":"")+">"+esc(v)+"</option>";}).join("");}
+function facShrink(file){
+  return new Promise(function(res){
+    if(!/^image\//.test(file.type)||/gif|svg/.test(file.type)){res(file);return;}
+    var img=new Image(),u=URL.createObjectURL(file);
+    img.onload=function(){
+      try{var m=1600,w=img.naturalWidth,h=img.naturalHeight,k=Math.min(1,m/Math.max(w,h));
+        var c=document.createElement("canvas");c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+        c.toBlob(function(b){URL.revokeObjectURL(u);res(b&&b.size<file.size?b:file);},"image/jpeg",0.82);
+      }catch(e){URL.revokeObjectURL(u);res(file);}
+    };
+    img.onerror=function(){URL.revokeObjectURL(u);res(file);};img.src=u;
+  });
+}
+async function facUpload(files){
+  var out=[];
+  for(var i=0;i<files.length;i++){
+    var f=files[i],vid=/^video\//.test(f.type),b=vid?f:await facShrink(f),jpg=(b!==f);
+    var nm=jpg?String(f.name).replace(/\.[^.]*$/,"")+".jpg":f.name;
+    var path="all/facility/"+Date.now()+"_"+Math.random().toString(36).slice(2,7)+"_"+safeName(nm);
+    var r=await SB.storage.from(BUCKET).upload(path,b,{contentType:jpg?"image/jpeg":(f.type||"application/octet-stream"),upsert:false});
+    if(r.error)throw new Error(f.name+": "+r.error.message);
+    out.push(vid?{name:nm,path:path,size:b.size,video:true}:{name:nm,path:path,size:b.size});
+  }
+  return out;
+}
+async function facSign(paths){
+  var need=paths.filter(function(p){return p&&!FAC.urls[p];});
+  if(!need.length)return;
+  try{var r=await SB.storage.from(BUCKET).createSignedUrls(need,3600);(r.data||[]).forEach(function(o){if(o&&o.signedUrl)FAC.urls[o.path]=o.signedUrl;});}catch(e){}
+}
+/* 사진 고르기 위젯: 기존 사진(keep) + 새로 고른 파일(add) */
+function facPicker(box,keep,max){
+  var st={keep:(keep||[]).slice(),add:[]};
+  function draw(){
+    box.innerHTML="<label class='tbo' style='display:inline-block;cursor:pointer;padding:7px 12px'>📷 사진·영상 추가<input type='file' accept='image/*,video/*' multiple style='display:none'></label> <span class='mut' style='font-size:12px'>최대 "+max+"개 · 영상은 50MB 이하(30초 안팎)</span>"
+      +"<div class='facchips'>"+st.keep.map(function(p,i){return "<span class='facchip'>"+(p.video?"🎬 ":"🖼 ")+esc(p.name)+" <a href='#' data-k='"+i+"'>✕</a></span>";}).join("")
+      +st.add.map(function(f,i){return "<span class='facchip new'>"+(/^video\//.test(f.type)?"🎬 ":"🆕 ")+esc(f.name)+" <a href='#' data-a='"+i+"'>✕</a></span>";}).join("")+"</div>";
+    box.querySelector("input").addEventListener("change",function(){
+      var fs=[].slice.call(this.files||[]).filter(function(f){return /^(image|video)\//.test(f.type);});
+      var big=fs.filter(function(f){return /^video\//.test(f.type)&&f.size>50*1048576;});
+      if(big.length){uiAlert("영상은 한 개에 50MB까지 올릴 수 있어요.\n\n너무 큰 영상: "+big.map(function(f){return f.name;}).join(", ")+"\n\n30초 안팎으로 짧게 찍거나, 휴대폰 카메라 설정에서 화질을 낮춰(1080p) 다시 찍어 주세요.");fs=fs.filter(function(f){return big.indexOf(f)===-1;});}
+      var room=max-st.keep.length-st.add.length;if(fs.length>room){toast("사진·영상은 최대 "+max+"개까지예요.");fs=fs.slice(0,Math.max(0,room));}
+      st.add=st.add.concat(fs);draw();
+    });
+    box.querySelectorAll("[data-k]").forEach(function(a){a.addEventListener("click",function(e){e.preventDefault();st.keep.splice(+this.getAttribute("data-k"),1);draw();});});
+    box.querySelectorAll("[data-a]").forEach(function(a){a.addEventListener("click",function(e){e.preventDefault();st.add.splice(+this.getAttribute("data-a"),1);draw();});});
+  }
+  draw();
+  return {result:async function(){var up=st.add.length?await facUpload(st.add):[];return st.keep.concat(up);}};
+}
+function facModal(title,body,okLabel){
+  var ov=document.createElement("div");ov.className="ov on uidlg facdlg";
+  ov.innerHTML="<div class='md'><div class='uimsg' style='font-weight:700;font-size:15px'>"+title+"</div>"+body+"<div class='uierr'></div><div class='mbtns'><button class='bcancel' type='button'>취소</button><button class='bsave' type='button'>"+okLabel+"</button></div></div>";
+  document.body.appendChild(ov);
+  ov.querySelector(".bcancel").addEventListener("click",function(){ov.remove();});
+  return ov;
+}
+function facForm(x){
+  var brs=facBranches(),isFr=!!(x&&x.store_type==="가맹"),cur=x?(isFr?FAC_FR:x.branch):(facMyBranch()||""),hq=!!(SESS&&SESS.hq);
+  var ov=facModal(x?"✏️ 고장 내용 수정":"🛠 고장·수리 기록 작성",
+    "<div class='fd'><label>지점 <b class='req'>필수</b></label><select class='f-br'>"+facOpt(brs,cur,"지점을 고르세요")+(hq?"<option value='"+FAC_FR+"'"+(isFr?" selected":"")+">가맹점 (지점명 직접 입력)</option>":"")+"</select>"
+     +"<div class='f-frbox' style='margin-top:6px;display:"+(isFr?"block":"none")+"'><input class='f-fr' maxlength='40' list='facFrList' placeholder='가맹점 지점명 — 예: 발산역점' value='"+esc(isFr?x.branch:"")+"'><datalist id='facFrList'>"+facFrBranches().map(function(n){return "<option value='"+esc(n)+"'>";}).join("")+"</datalist><div class='mut' style='font-size:11.5px;margin-top:3px'>가맹점 사례는 본사 직원만 등록할 수 있어요. 지점명은 매번 같은 이름으로 적어 주세요.</div></div></div>"
+   +"<div class='fd'><label>분류</label><select class='f-cat'>"+facOpt(FAC_CATS,x?x.category:"")+"</select></div>"
+   +"<div class='fd'><label>위치 <span class='mut'>어디에 있는 시설인지</span></label><input class='f-loc' maxlength='80' placeholder='예: 9층 라운지 오른쪽 벽, 독립실 7호' value='"+esc(x&&x.location||"")+"'></div>"
+   +"<div class='fd'><label>무엇이 고장났나요 <b class='req'>필수</b></label><input class='f-title' maxlength='120' placeholder='예: 로고 앞 일자 조명 깜빡임' value='"+esc(x&&x.title||"")+"'></div>"
+   +"<div class='fd'><label>증상·상황 <span class='mut'>언제부터, 어떤 증상인지</span></label><textarea class='f-detail' rows='4' placeholder='예: 12/17 오후부터 깜빡임. 스위치를 껐다 켜도 같음.'>"+esc(x&&x.detail||"")+"</textarea></div>"
+   +"<div class='fd'><label>긴급도</label><div class='facurg'>"+["긴급","보통","낮음"].map(function(u){return "<label><input type='radio' name='facurg' value='"+u+"'"+((x?x.urgency:"보통")===u?" checked":"")+"> "+u+(u==="긴급"?" <span class='mut'>고객 이용 불가·안전 문제</span>":"")+"</label>";}).join("")+"</div></div>"
+   +"<div class='fd'><label>고장 사진·영상</label><div class='f-ph'></div></div>"
+   +(x?"":"<div class='facact0'><div class='faccostt'>🧰 조치 상황 <span class='mut' style='font-weight:400;font-size:12px'>본사 보고용이 아니라, 내가 어떻게 조치했는지 남기는 기록이에요</span></div>"
+     +"<div class='fd'><div class='facurg'><label><input type='radio' name='facst0' value='접수'> 아직 조치 전</label><label><input type='radio' name='facst0' value='처리중' checked> 조치 중</label><label><input type='radio' name='facst0' value='완료'> 이미 해결함</label></div></div>"
+     +"<div class='fd'><label>지금까지 어떻게 조치했나요 <b class='req f-actreq'>조치 중이면 필수</b></label><textarea class='f-act' rows='3' placeholder='예: 차단기 내렸다 올려 봤는데 그대로. 건물 관리실에 전화해서 12/23 오전 방문 예정.'></textarea><div class='mut' style='font-size:11.5px;margin-top:3px'>‘이미 해결함’을 고르면 저장한 뒤 바로 수리 내용(방법·업체·비용)을 적는 창이 열려요.</div></div></div>"),x?"수정 저장":"저장하기");
+  var q=function(s){return ov.querySelector(s);},err=q(".uierr"),ok=q(".bsave"),pk=facPicker(q(".f-ph"),x?x.photos:[],6);
+  q(".f-br").addEventListener("change",function(){q(".f-frbox").style.display=this.value===FAC_FR?"block":"none";if(this.value===FAC_FR)q(".f-fr").focus();});
+  ok.addEventListener("click",async function(){
+    var br=q(".f-br").value,title=q(".f-title").value.trim(),fr=(br===FAC_FR);
+    if(fr){br=q(".f-fr").value.trim();if(!br){err.textContent="가맹점 지점명을 적어 주세요.";q(".f-fr").focus();return;}}
+    if(!br){err.textContent="지점을 골라 주세요.";return;}
+    if(!title){err.textContent="무엇이 고장났는지 적어 주세요.";q(".f-title").focus();return;}
+    var st0=x?null:((ov.querySelector("input[name=facst0]:checked")||{}).value||"처리중"),act0=x?"":q(".f-act").value.trim();
+    if(!x&&st0==="처리중"&&!act0){err.textContent="조치 중이면 지금까지 어떻게 조치했는지 적어 주세요.";q(".f-act").focus();return;}
+    ok.disabled=true;err.textContent="사진·영상을 올리는 중…";
+    try{
+      var ph=await pk.result();
+      var r=await SB.rpc("save_facility_issue",{p_id:x?x.id:null,p_branch:br,p_category:q(".f-cat").value,p_location:q(".f-loc").value,p_title:title,p_detail:q(".f-detail").value,p_urgency:(ov.querySelector("input[name=facurg]:checked")||{}).value||"보통",p_photos:ph,p_store_type:fr?"가맹":"직영",p_status:st0==="접수"?"접수":"처리중",p_action:act0||null});
+      if(r.error)throw r.error;var newId=r.data;
+    }catch(e){err.textContent="저장하지 못했어요: "+(e.message||e);ok.disabled=false;return;}
+    ov.remove();toast(x?"수정했어요.":"기록을 저장했어요.");FAC.f.status=FAC.f.status==="done"?"open":FAC.f.status;if(!x&&newId)FAC.open[newId]=1;await facLoad();
+    if(!x&&st0==="완료"){var nx=FAC.list.filter(function(z){return z.id===newId;})[0];if(nx)facProgForm(nx);}
+  });
+}
+function facProgForm(x){
+  var today=new Date(Date.now()+9*3600*1000).toISOString().slice(0,10);
+  var ov=facModal("🔧 수리 내용 기록 <span class='mut' style='font-weight:400;font-size:12.5px'>"+esc(x.branch)+" · "+esc(x.title)+"</span>",
+    ((SESS&&SESS.hq&&x.user_id!==SESS.uid)?"<div class='fachq'>본사 직원은 매니저가 적은 수리 내용을 더 자세히 보완할 수 있어요. 누가 마지막으로 고쳤는지 기록에 남아요.</div>":"")
+   +"<div class='fd'><label>진행 상태</label><select class='p-st'>"+facStOpt("완료")+"</select></div>"
+   +"<div class='fd'><label>누가 해결했나요</label><select class='p-h'>"+facOpt(FAC_HANDLERS,x.handler||"","고르세요")+"</select></div>"
+   +"<div class='fd facrow2 p-vbox'><div><label>업체·담당 이름 <b class='req p-vreq'>필수</b></label><input class='p-v' maxlength='80' placeholder='예: ○○전기, 건물 관리실' value='"+esc(x.vendor||"")+"'></div><div><label>연락처 <b class='req p-vreq'>필수</b></label><input class='p-c' maxlength='80' placeholder='예: 02-000-0000' value='"+esc(x.vendor_contact||"")+"'></div></div>"
+   +"<div class='fd'><label>해결한 날</label><input type='date' class='p-d' value='"+(x.resolved_on?String(x.resolved_on).slice(0,10):today)+"' max='"+today+"'></div>"
+   +"<div class='faccost'><div class='faccostt'>💰 수리 비용</div>"
+   +"<div class='fd facrow2'><div><label>금액 <span class='mut'>원 · 부가세 포함 · 무상이면 0</span></label><input class='p-cost' inputmode='numeric' placeholder='예: 55000' value='"+(x.cost!=null?x.cost:"")+"'></div><div><label>누가 부담했나요</label><select class='p-pay'>"+facOpt(FAC_PAYERS,x.cost_payer||"","고르세요")+"</select></div></div>"
+   +"<div class='fd'><label>비용 내역 <span class='mut'>출장비·부품비·공임 등</span></label><input class='p-cnote' maxlength='300' placeholder='예: 출장비 30,000 + 안정기 25,000 / 법인카드 결제' value='"+esc(x.cost_note||"")+"'></div></div>"
+   +"<div class='fd'><label>어떻게 해결했나요 <b class='req'>완료 시 필수</b></label><textarea class='p-how' rows='4' placeholder='예: 안정기 불량. ○○전기에 연락해 안정기 교체(30분 소요). 같은 조명은 쿠팡에서 LED T5 1200mm로 구매 가능.'>"+esc(x.how_fixed||"")+"</textarea></div>"
+   +"<div class='fd'><label>다음에 참고할 점 <span class='mut'>부품 규격, 구매처, 재발 방지 등</span></label><textarea class='p-note' rows='2' placeholder='예: 같은 조명 3개 더 있음. 예비 안정기 1개 창고에 보관.'>"+esc(x.note||"")+"</textarea></div>"
+   +"<div class='fd'><label>해결 후 사진·영상</label><div class='p-ph'></div></div>","저장");
+  var q=function(s){return ov.querySelector(s);},err=q(".uierr"),ok=q(".bsave"),pk=facPicker(q(".p-ph"),x.after_photos||[],6);
+  function vsync(){var h=q(".p-h").value,ext=FAC_EXT.indexOf(h)>-1,show=ext||h==="건물 관리실"||!!(q(".p-v").value||q(".p-c").value);q(".p-vbox").style.display=show?"":"none";ov.querySelectorAll(".p-vreq").forEach(function(e){e.style.display=ext?"":"none";});}
+  q(".p-h").addEventListener("change",vsync);vsync();
+  ok.addEventListener("click",async function(){
+    var stv=q(".p-st").value,how=q(".p-how").value.trim(),cs=q(".p-cost").value.replace(/[^0-9]/g,""),hv=q(".p-h").value,ext=FAC_EXT.indexOf(hv)>-1,inhouse=(hv===FAC_HANDLERS[0]||hv===FAC_HANDLERS[1]);
+    if(stv==="완료"&&!hv){err.textContent="누가 해결했는지 골라 주세요.";return;}
+    if(stv==="완료"&&ext&&!(q(".p-v").value.trim()&&q(".p-c").value.trim())){err.textContent="외부 업체·제조사 A/S로 해결했으면 업체 이름과 연락처를 적어 주세요. 다른 지점이 그대로 연락할 수 있게요.";q(".p-v").focus();return;}
+    if(inhouse){q(".p-v").value="";q(".p-c").value="";}
+    if(stv==="완료"&&!how){err.textContent="완료로 저장하려면 어떻게 해결했는지 적어 주세요. 다른 지점이 그대로 따라 할 수 있게요.";q(".p-how").focus();return;}
+    ok.disabled=true;err.textContent="저장하는 중…";
+    try{
+      var ph=await pk.result();
+      var r=await SB.rpc("update_facility_progress",{p_id:x.id,p_status:stv,p_how:how,p_handler:q(".p-h").value,p_vendor:q(".p-v").value,p_contact:q(".p-c").value,p_cost:cs?+cs:null,p_resolved_on:q(".p-d").value||null,p_after:ph,p_note:q(".p-note").value,p_cost_note:q(".p-cnote").value,p_cost_payer:q(".p-pay").value});
+      if(r.error)throw r.error;
+    }catch(e){var m=String(e.message||e);err.textContent=m.indexOf("FORBIDDEN")>-1?"이 건은 작성자, 해당 지점 매니저, 본사만 수리 내용을 적을 수 있어요.":"저장하지 못했어요: "+m;ok.disabled=false;return;}
+    ov.remove();toast(stv==="완료"?"해결 완료로 기록했어요.":"수리 내용을 저장했어요.");FAC.open[x.id]=1;await facLoad();
+  });
+}
+function facEnsurePage(){
+  if(el("FACP"))return el("FACP");
+  var att=el("ATTP");if(!att)return null;
+  var p=document.createElement("div");p.id="FACP";p.style.display="none";
+  p.innerHTML="<div class='ct'><div class='card2'>"
+   +"<div class='asect' style='justify-content:space-between'><span>🛠 시설 고장·수리 기록</span><span style='display:flex;gap:6px;flex-wrap:wrap'><button class='tbo' id='facCsv' style='display:none;padding:7px 12px'>⬇ 엑셀(CSV)</button><button class='tbm' id='facNew'>＋ 고장·수리 기록 작성</button></span></div>"
+   +"<div class='mut' style='font-size:12.5px;margin:-6px 0 10px;line-height:1.6'>본사에 보고하는 곳이 아니라 <b>수리 사례를 쌓는 곳</b>이에요. 고장난 시설을 사진·영상과 함께 적고, <b>어떻게 조치했는지·누가·어느 업체에 연락해서</b> 해결했는지 남겨 주세요. 다른 지점에서 같은 고장이 나면 여기서 찾아 그대로 따라 하면 돼요. 가맹점 사례는 본사 직원이 등록해요. <b>해결 완료</b>로 기록된 내용은 챗봇도 참고해서 답해요.</div>"
+   +"<div class='facflt'><select id='facFTy'><option value=''>직영+가맹</option><option value='직영'>직영점만</option><option value='가맹'>가맹점만</option></select><select id='facFBr'></select><select id='facFSt'><option value='open'>해결 전만</option><option value='all'>전체</option><option value='done'>해결 완료만</option></select><select id='facFCat'></select><input id='facFQ' placeholder='검색: 증상, 해결 방법, 업체명'></div>"
+   +"<div id='facSum' style='margin:8px 0'></div><div id='facList'></div></div>"
+   +"<div class='card2'><details id='facVend'><summary style='cursor:pointer;font-weight:600;font-size:14px'>📇 해결 업체·연락처 모음 <span class='mut' style='font-weight:400;font-size:12px'>완료된 기록에서 자동으로 모아요</span></summary><div id='facVendBody' style='margin-top:10px'></div></details></div></div>";
+  att.parentNode.insertBefore(p,att.nextSibling);
+  el("facNew").addEventListener("click",function(){facForm(null);});
+  el("facCsv").addEventListener("click",facExport);
+  ["facFTy","facFBr","facFSt","facFCat"].forEach(function(id){el(id).addEventListener("change",function(){if(FAC.f.type!==el("facFTy").value)el("facFBr").value="";FAC.f.type=el("facFTy").value;FAC.f.branch=el("facFBr").value;FAC.f.status=el("facFSt").value;FAC.f.cat=el("facFCat").value;facRender();});});
+  var tm=null;el("facFQ").addEventListener("input",function(){var v=this.value;clearTimeout(tm);tm=setTimeout(function(){FAC.f.q=v.trim().toLowerCase();facRender();},200);});
+  return p;
+}
+async function facLoad(){
+  var r=await SB.from("facility_issues").select("*").order("created_at",{ascending:false}).limit(2000);
+  if(r.error){var b=el("facList");if(b)b.innerHTML="<div class='mut'>불러오지 못했어요: "+esc(errMsg(r.error))+"</div>";return;}
+  FAC.list=r.data||[];FAC.loaded=true;facRender();if(typeof updateBadges==="function")updateBadges();
+}
+function facFiltered(){
+  var f=FAC.f,urg={"긴급":0,"보통":1,"낮음":2};
+  var a=FAC.list.filter(function(x){
+    if(f.type&&(x.store_type||"직영")!==f.type)return false;
+    if(f.branch&&x.branch!==f.branch)return false;
+    if(f.status==="open"&&x.status==="완료")return false;
+    if(f.status==="done"&&x.status!=="완료")return false;
+    if(f.cat&&x.category!==f.cat)return false;
+    if(f.q){var hay=[x.branch,x.category,x.location,x.title,x.detail,x.how_fixed,x.vendor,x.vendor_contact,x.note,x.reporter,x.handler,x.cost_note,x.cost_payer,(x.actions||[]).map(function(a){return a.text;}).join(" ")].join("\n").toLowerCase();if(hay.indexOf(f.q)===-1)return false;}
+    return true;
+  });
+  a.sort(function(p,q){var pd=p.status==="완료"?1:0,qd=q.status==="완료"?1:0;if(pd!==qd)return pd-qd;if(!pd&&urg[p.urgency]!==urg[q.urgency])return urg[p.urgency]-urg[q.urgency];return String(q.created_at).localeCompare(String(p.created_at));});
+  return a;
+}
+function facPhotosHtml(list,cls){return (list&&list.length)?"<div class='facph "+(cls||"")+"'>"+list.map(function(p){return p.video?"<video data-p='"+esc(p.path)+"' controls playsinline preload='metadata'></video>":"<img data-p='"+esc(p.path)+"' alt='"+esc(p.name)+"'>";}).join("")+"</div>":"";}
+function facRender(){
+  if(!el("FACP"))return;
+  var f=FAC.f,brs=(f.type==="가맹"?[]:facBranches()).concat(f.type==="직영"?[]:facFrBranches());
+  el("facFTy").value=f.type;el("facFBr").innerHTML=facOpt(brs,f.branch,"모든 지점");el("facFCat").innerHTML=facOpt(FAC_CATS,f.cat,"모든 분류");el("facFSt").value=f.status;
+  el("facCsv").style.display=(SESS&&SESS.hq)?"":"none";
+  var base=FAC.list.filter(function(x){return (!f.type||(x.store_type||"직영")===f.type)&&(!f.branch||x.branch===f.branch);});
+  var n1=base.filter(function(x){return x.status==="접수";}).length,n2=base.filter(function(x){return x.status==="처리중";}).length,n3=base.filter(function(x){return x.status==="완료";}).length;
+  el("facSum").innerHTML="<span class='pill facst s1'>조치 전 "+n1+"</span> <span class='pill facst s2'>조치 중 "+n2+"</span> <span class='pill facst s3'>해결 완료 "+n3+"</span>";
+  var a=facFiltered(),box=el("facList");
+  var cs=a.filter(function(x){return x.cost;}),sum=cs.reduce(function(t,x){return t+(+x.cost||0);},0);
+  if(cs.length)el("facSum").innerHTML+=" <span class='pill faccsum'>💰 아래 목록 수리비 합계 "+facWon(sum)+" · "+cs.length+"건</span>";
+  if(!a.length){box.innerHTML="<div class='mut' style='padding:14px 0'>"+(FAC.list.length?"조건에 맞는 기록이 없어요.":"아직 기록이 없어요. 오른쪽 위 ‘＋ 고장·수리 기록 작성’으로 첫 기록을 남겨 보세요.")+"</div>";facVendors();return;}
+  box.innerHTML=a.map(function(x){
+    var sc=x.status==="완료"?"s3":x.status==="처리중"?"s2":"s1",op=!!FAC.open[x.id];
+    var fixed=(x.how_fixed||x.handler||x.vendor||x.note||x.cost!=null||x.cost_payer||x.cost_note||(x.after_photos||[]).length);
+    return "<div class='faccard "+sc+(op?" op":"")+"' data-id='"+x.id+"'><div class='fachd'><span class='pill facst "+sc+"'>"+facStL(x.status)+"</span>"+(x.urgency==="긴급"&&x.status!=="완료"?"<span class='pill facurgp'>긴급</span>":"")+(x.cost?"<span class='pill faccsum'>"+facWon(x.cost)+"</span>":"")
+      +"<b class='factt'>"+esc(x.title)+"</b><span class='mut facmeta'>"+facBrLabel(x)+" · "+esc(x.category)+(x.location?" · "+esc(x.location):"")+"</span>"
+      +"<span class='mut facwhen'>"+facDate(x.created_at)+" "+esc(x.reporter||"")+((x.photos||[]).length?" · 📷"+x.photos.length:"")+((x.actions||[]).length?" · 🧰"+x.actions.length:"")+"</span></div>"
+      +(op?"<div class='facbody'>"+(x.detail?"<div class='facsec'><b>증상·상황</b><div>"+esc(x.detail).replace(/\n/g,"<br>")+"</div></div>":"")+facPhotosHtml(x.photos)
+        +"<div class='faclog'><b>🧰 조치 기록</b>"+((x.actions||[]).length?x.actions.map(function(a){return "<div class='faclg'><span>"+facDate(a.at)+" "+esc(a.by||"")+"</span><div>"+esc(a.text||"").replace(/\n/g,"<br>")+"</div></div>";}).join(""):"<div class='mut' style='font-size:12.5px;margin-top:4px'>아직 적힌 조치가 없어요.</div>")
+          +(facCanAct(x)?"<div class='faclgadd'><input class='lg-in' maxlength='1500' placeholder='조치한 내용 한 줄 추가 — 예: 관리실 방문, 부품 주문함(12/26 도착)'><button class='tbo' type='button'>추가</button></div>":"")+"</div>"
+        +(fixed?"<div class='facfix'><b>🔧 수리 내용"+(x.status==="완료"?" <span class='mut' style='font-weight:400'>"+facDate(x.resolved_on)+" 해결"+(x.resolved_by?" · "+esc(x.resolved_by)+" 기록":"")+"</span>":"")+"</b>"
+          +(x.how_fixed?"<div class='facline'><span>해결 방법</span><div>"+esc(x.how_fixed).replace(/\n/g,"<br>")+"</div></div>":"")
+          +(x.handler?"<div class='facline'><span>누가</span><div>"+esc(x.handler)+"</div></div>":"")
+          +(x.vendor||x.vendor_contact?"<div class='facline'><span>업체·연락처</span><div>"+esc(x.vendor||"")+(x.vendor_contact?" <b>"+esc(x.vendor_contact)+"</b>":"")+"</div></div>":"")
+          +(x.cost!=null||x.cost_payer||x.cost_note?"<div class='facline faccl'><span>💰 수리 비용</span><div>"+(x.cost!=null?"<b>"+facWon(x.cost)+"</b>":"")+(x.cost_payer?" <span class='pill'>"+esc(x.cost_payer)+"</span>":"")+(x.cost_note?"<div class='mut' style='font-size:12.5px'>"+esc(x.cost_note)+"</div>":"")+"</div></div>":"")
+          +(x.note?"<div class='facline'><span>참고할 점</span><div>"+esc(x.note).replace(/\n/g,"<br>")+"</div></div>":"")
+          +facPhotosHtml(x.after_photos,"after")+"</div>":"")
+        +"<div class='facact'>"+(facCanAct(x)?"<button class='tbm' data-a='prog'>"+(x.status==="완료"?"🔧 수리 내용 수정·보완":"🔧 수리 내용 기록 · 해결 완료 처리")+"</button>":"")+(facCanEdit(x)?"<button class='tbo' data-a='edit'>✏️ 고장 내용 수정</button><button class='tbo' data-a='del' style='color:#b3261e;border-color:#e3b5b1'>🗑 삭제</button>":"")+"</div>"+(x.updated_by?"<div class='mut' style='font-size:11.5px;margin-top:8px'>마지막 수정: "+esc(x.updated_by)+" · "+facDate(x.updated_at)+"</div>":"")+"</div>":"")
+      +"</div>";
+  }).join("");
+  box.querySelectorAll(".fachd").forEach(function(h){h.addEventListener("click",function(){var id=+this.parentNode.getAttribute("data-id");if(FAC.open[id])delete FAC.open[id];else FAC.open[id]=1;facRender();});});
+  box.querySelectorAll(".faclgadd").forEach(function(w){
+    var inp=w.querySelector("input"),btn=w.querySelector("button"),id=+w.closest(".faccard").getAttribute("data-id");
+    async function add(){var t=inp.value.trim();if(!t){inp.focus();return;}btn.disabled=true;var r=await SB.rpc("add_facility_action",{p_id:id,p_text:t});btn.disabled=false;if(r.error){uiAlert(String(r.error.message||"").indexOf("FORBIDDEN")>-1?"이 건은 작성자, 해당 지점 매니저, 본사만 조치 기록을 적을 수 있어요.":errMsg(r.error));return;}toast("조치 기록을 추가했어요.");FAC.open[id]=1;facLoad();}
+    btn.addEventListener("click",add);inp.addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.isComposing)add();});
+  });
+  box.querySelectorAll(".facact [data-a]").forEach(function(b){b.addEventListener("click",async function(){
+    var id=+this.closest(".faccard").getAttribute("data-id"),x=FAC.list.filter(function(z){return z.id===id;})[0],a=this.getAttribute("data-a");if(!x)return;
+    if(a==="prog")facProgForm(x);else if(a==="edit")facForm(x);
+    else if(a==="del"){if(!(await uiDialog({msg:"‘"+x.title+"’ 기록을 삭제할까요?\n\n삭제하면 되돌릴 수 없어요.",ok:"삭제",cancel:"취소"})))return;var r=await SB.rpc("delete_facility_issue",{p_id:id});if(r.error){uiAlert(errMsg(r.error));return;}toast("삭제했어요.");facLoad();}
+  });});
+  var imgs=[].slice.call(box.querySelectorAll(".facph [data-p]"));
+  if(imgs.length){facSign(imgs.map(function(i){return i.getAttribute("data-p");})).then(function(){imgs.forEach(function(i){var u=FAC.urls[i.getAttribute("data-p")];if(u){i.src=u;if(i.tagName==="IMG")i.addEventListener("click",function(){window.open(u,"_blank","noopener");});}});});}
+  facVendors();
+}
+function facVendors(){
+  var box=el("facVendBody");if(!box)return;
+  var m={};FAC.list.forEach(function(x){if(x.status!=="완료"||!(x.vendor||"").trim())return;var k=x.vendor.trim();var v=m[k]||(m[k]={name:k,contact:"",cats:{},brs:{},n:0,cost:0,last:""});v.n++;if(x.vendor_contact)v.contact=v.contact||x.vendor_contact;v.cats[x.category]=1;v.brs[x.branch]=1;if(x.cost)v.cost+=x.cost;if(String(x.resolved_on||"")>v.last)v.last=String(x.resolved_on||"");});
+  var a=Object.keys(m).map(function(k){return m[k];}).sort(function(p,q){return q.n-p.n;});
+  box.innerHTML=a.length?"<div style='overflow-x:auto'><table class='factb'><tr><th>업체·담당</th><th>연락처</th><th>맡긴 분류</th><th>지점</th><th>건수</th><th>비용 합계</th><th>최근</th></tr>"+a.map(function(v){return "<tr><td><b>"+esc(v.name)+"</b></td><td>"+esc(v.contact||"-")+"</td><td>"+esc(Object.keys(v.cats).join(", "))+"</td><td>"+esc(Object.keys(v.brs).join(", "))+"</td><td>"+v.n+"</td><td>"+(v.cost?facWon(v.cost):"-")+"</td><td>"+facDate(v.last)+"</td></tr>";}).join("")+"</table></div>"
+    :"<div class='mut' style='font-size:13px'>완료 처리할 때 업체 이름과 연락처를 적으면 여기에 모여요.</div>";
+}
+function facExport(){
+  var rows=[["등록일","구분","지점","분류","위치","고장 내용","증상","긴급도","상태","작성자","조치 기록","해결일","해결 방법","누가","업체","연락처","수리 비용","비용 부담","비용 내역","메모"]];
+  facFiltered().forEach(function(x){rows.push([String(x.created_at).slice(0,10),x.store_type||"직영",x.branch,x.category,x.location||"",x.title,x.detail||"",x.urgency,facStL(x.status),x.reporter||"",(x.actions||[]).map(function(a){return facDate(a.at)+" "+(a.by||"")+": "+a.text;}).join(" / "),x.resolved_on?String(x.resolved_on).slice(0,10):"",x.how_fixed||"",x.handler||"",x.vendor||"",x.vendor_contact||"",x.cost!=null?x.cost:"",x.cost_payer||"",x.cost_note||"",x.note||""]);});
+  downloadCsv("시설고장기록_"+new Date(Date.now()+9*3600*1000).toISOString().slice(0,10)+".csv",rows);
+}
+async function rFacility(){var p=facEnsurePage();if(!p)return;facRender();await facLoad();}
+(function(){
+  var st=document.createElement("style");
+  st.textContent=".facflt{display:flex;gap:6px;flex-wrap:wrap}.facflt select,.facflt input{padding:7px 9px;border:.5px solid rgba(0,0,0,.2);border-radius:8px;font-family:inherit;font-size:13px;background:#fff}.facflt input{flex:1;min-width:160px}"
+   +".faccard{border:1px solid #dfe6e1;border-left:4px solid #c9892b;border-radius:10px;margin:8px 0;background:#fff}.faccard.s2{border-left-color:#2f6fb3}.faccard.s3{border-left-color:#1f7a4a}"
+   +".fachd{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:10px 12px;cursor:pointer}.factt{font-size:14px}.facmeta{font-size:12px}.facwhen{margin-left:auto;font-size:11.5px;white-space:nowrap}"
+   +".facst.s1{background:#fff0d6;color:#8a5a00}.facst.s2{background:#e2eefb;color:#1d4f86}.facst.s3{background:#dfeee4;color:#0B4E22}.facurgp{background:#fde3e0;color:#b3261e}"
+   +".facbody{padding:0 12px 12px;border-top:.5px solid rgba(0,0,0,.07)}.facsec{margin-top:10px;font-size:13.5px;line-height:1.65}.facsec b{font-size:12.5px;color:#555}"
+   +".facph{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.facph img{width:110px;height:110px;object-fit:cover;border-radius:8px;border:.5px solid rgba(0,0,0,.12);background:#f0efe9;cursor:zoom-in}"
+   +".facfix{background:#eef5f0;border-radius:9px;padding:10px 12px;margin-top:12px;font-size:13.5px;line-height:1.6}.facline{display:flex;gap:10px;margin-top:5px}.facline>span{flex:0 0 78px;color:#5b6b61;font-size:12.5px}.facline>div{flex:1;min-width:0}"
+   +".faccost{border:1px solid #e3d9b8;background:#fffaf0;border-radius:10px;padding:4px 12px 12px;margin-top:12px}.faccostt{font-weight:700;font-size:13px;margin-top:8px}.faccsum{background:#fff3d6;color:#7a5200}.facfr{background:#ece6f7;color:#56388f}.faccl{border-top:.5px dashed rgba(0,0,0,.15);padding-top:6px;margin-top:8px}"
+   +".facph video{width:200px;max-width:100%;height:150px;border-radius:8px;background:#000}.faclog{margin-top:12px;font-size:13.5px;line-height:1.6}.faclog>b{font-size:12.5px;color:#555}.faclg{display:flex;gap:10px;margin-top:4px;padding-left:8px;border-left:2px solid #c9d8cf}.faclg>span{flex:0 0 86px;color:#5b6b61;font-size:12px}.faclg>div{flex:1;min-width:0}"
+   +".faclgadd{display:flex;gap:6px;margin-top:8px}.faclgadd input{flex:1;min-width:0;padding:8px 10px;border:.5px solid rgba(0,0,0,.2);border-radius:8px;font-family:inherit;font-size:13px}.faclgadd button{padding:7px 12px;white-space:nowrap}"
+   +".facact0{border:1px solid #cfe0d6;background:#f4f9f6;border-radius:10px;padding:4px 12px 12px;margin-top:14px}.fachq{background:#eef3fb;border-radius:8px;padding:8px 10px;font-size:12.5px;line-height:1.5;margin-top:8px;color:#274b78}"
+   +".facact{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.facact button{padding:8px 13px}"
+   +".facdlg .md{max-width:560px;width:94%;max-height:90vh;overflow:auto;text-align:left;box-sizing:border-box}.facdlg .fd{margin-top:10px}.facdlg .fd label{display:block;font-size:12.5px;font-weight:600;margin-bottom:4px}.facdlg .fd input:not([type=radio]):not([type=file]),.facdlg .fd select,.facdlg .fd textarea{width:100%;box-sizing:border-box}"
+   +".facdlg .req{color:#b3261e;font-size:11px;font-weight:600}.facurg{display:flex;gap:14px;flex-wrap:wrap}.facdlg .facurg label{display:inline-flex;align-items:center;gap:5px;font-weight:400;margin:0;white-space:nowrap}.facdlg .facurg input{width:auto!important;margin:0;flex:none}.facrow2{display:flex;gap:8px}.facrow2>div{flex:1;min-width:0}"
+   +".facchips{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}.facchip{background:#f0efe9;border-radius:14px;padding:3px 9px;font-size:12px}.facchip.new{background:#e6f1ea}.facchip a{color:#888;text-decoration:none;margin-left:3px}"
+   +".factb{border-collapse:collapse;width:100%;font-size:13px}.factb th,.factb td{border-bottom:.5px solid rgba(0,0,0,.1);padding:6px 8px;text-align:left;vertical-align:top}.factb th{font-size:12px;color:#666;white-space:nowrap}"
+   +"@media(max-width:600px){.facwhen{margin-left:0;width:100%}.facrow2{flex-direction:column}.facph img{width:88px;height:88px}}";
+  document.head.appendChild(st);
+  var anchor=el("tdr")||el("tatt");
+  if(anchor&&!el("tfac")){var t=document.createElement("div");t.className="tab";t.id="tfac";t.style.display="none";t.textContent="🛠 시설 고장";anchor.parentNode.insertBefore(t,anchor.nextSibling);t.addEventListener("click",function(){goTab("fac");});}
+})();
+var _goTab54=goTab;
+goTab=function(t){
+  var p=el("FACP"),b=el("tfac");
+  if(t==="fac"&&!facTabOk())t="notice";
+  if(t==="fac"){
+    TAB="fac";
+    ["FP","BP","VP","FLP","CHATP","WIKIP","HQFLP","ADMP","REPP","LEAVEP","COURSEP","NOTICEP","MANP","ATTP","DEPP","DRP"].forEach(function(id){var e=el(id);if(e)e.style.display="none";});
+    document.querySelectorAll(".tabs .tab").forEach(function(x){x.classList.remove("on");});
+    var pg=facEnsurePage();if(pg)pg.style.display="block";if(b)b.classList.add("on");
+    var sw=document.querySelector(".sw");if(sw)sw.style.display="none";
+    rFacility();logEv("tab","fac");if(typeof tabsLayout==="function")tabsLayout();
+    return;
+  }
+  if(p)p.style.display="none";if(b)b.classList.remove("on");
+  _goTab54(t);
+};
+var _updateBadges54=updateBadges;
+updateBadges=async function(){
+  await _updateBadges54.apply(this,arguments);
+  var t=el("tfac");if(!t)return;
+  var ok=facTabOk();t.style.display=ok?"":"none";
+  if(ok){
+    var n=null;
+    if(FAC.loaded)n=FAC.list.filter(function(x){return x.status!=="완료";}).length;
+    else{try{var r=await SB.from("facility_issues").select("id",{count:"exact",head:true}).neq("status","완료");if(!r.error)n=r.count;}catch(e){}}
+    t.innerHTML="🛠 시설 고장"+(n?" <span class='tbadge'>"+n+"</span>":"");
+  }
+  if(typeof tabsLayout==="function")tabsLayout();
+};
+
+/* 챗봇 출처 [시설 고장 기록 > 지점 > 제목] → 시설 고장 탭에서 그 기록 열기 */
+var _goSource54=goSource;
+goSource=function(src){
+  var parts=String(src||"").split(">").map(function(s){return s.trim();}).filter(Boolean);
+  if(/시설\s*고장/.test(parts[0]||"")){
+    if(!facTabOk()){toast("시설 고장 탭은 아직 준비 중이에요.");return;}
+    FAC.f={branch:"",status:"all",cat:"",q:(parts[parts.length-1]||"").toLowerCase(),type:""};
+    goTab("fac");var qi=el("facFQ");if(qi)qi.value=parts[parts.length-1]||"";
+    return;
+  }
+  return _goSource54(src);
+};
+
+/* ══ v55: 대표 답변·코멘트 → 직원이 다음에 들어올 때 팝업(알림톡 대신) + 업무보고 탭은 들어올 때마다 오늘 날짜로 ══ */
+function drSeenKey(){return "dc_dr_seen_"+((SESS&&SESS.id)||"");}
+function drIsCeoLocal(){return !!(SESS&&SESS.role==="admin"&&/대표/.test(SESS.title||""));}
+async function drNotifyPopup(){
+  if(!SESS||!SB||!SESS.uid||!drTabOk()||drIsCeoLocal())return;
+  if(DR.popAt&&Date.now()-DR.popAt<5*60*1000)return;
+  if(document.querySelector(".ov.on"))return;
+  DR.popAt=Date.now();
+  var key=drSeenKey(),last=null;try{last=localStorage.getItem(key);}catch(e){}
+  var since=last||new Date(Date.now()-3*86400000).toISOString();
+  var from=new Date(Date.now()+9*3600*1000-14*86400000).toISOString().slice(0,10);
+  var r;try{r=await SB.from("daily_reports").select("id,report_date,ask,reply,reply_at,comment,comment_at").eq("user_id",SESS.uid).gte("report_date",from).order("report_date",{ascending:false}).limit(20);}catch(e){return;}
+  if(!r||r.error)return;
+  var st=new Date(since).getTime(),items=[];
+  (r.data||[]).forEach(function(x){
+    if(x.reply&&x.reply_at&&new Date(x.reply_at).getTime()>st)items.push({d:x.report_date,at:x.reply_at,kind:"결정 요청 답변",q:x.ask,t:x.reply});
+    if(x.comment&&x.comment_at&&new Date(x.comment_at).getTime()>st)items.push({d:x.report_date,at:x.comment_at,kind:"코멘트",t:x.comment});
+  });
+  if(!items.length||document.querySelector(".ov.on"))return;
+  items.sort(function(a,b){return String(b.at).localeCompare(String(a.at));});
+  var ov=document.createElement("div");ov.className="ov on uidlg drpop";
+  ov.innerHTML="<div class='md'><div class='uimsg' style='font-weight:700;font-size:15px'>💬 대표님 답변이 도착했어요 <span class='mut' style='font-weight:400;font-size:12.5px'>"+items.length+"건</span></div>"
+    +"<div class='drpopl'>"+items.slice(0,8).map(function(it){return "<div class='drpopi'><div class='drpoph'><b>"+esc(drLabel(String(it.d).slice(0,10)))+" 업무보고</b> <span class='pill "+(it.kind==="코멘트"?"":"drpk")+"'>"+it.kind+"</span> <span class='mut'>"+esc(fmtDT(it.at))+"</span></div>"
+      +(it.q?"<div class='mut drpopq'>내가 적은 결정 요청: "+esc(String(it.q).slice(0,120))+"</div>":"")+"<div class='drpopt'>"+esc(it.t).replace(/\n/g,"<br>")+"</div></div>";}).join("")+"</div>"
+    +"<div class='mbtns'><button class='bcancel' type='button'>확인했어요</button><button class='bsave' type='button'>업무보고 열기</button></div></div>";
+  document.body.appendChild(ov);
+  function seen(){try{localStorage.setItem(key,new Date().toISOString());}catch(e){}ov.remove();}
+  ov.querySelector(".bcancel").addEventListener("click",seen);
+  ov.querySelector(".bsave").addEventListener("click",function(){var d=String(items[0].d).slice(0,10);seen();DR.jump=d;goTab("daily");});
+}
+var _updateBadges55=updateBadges;
+updateBadges=async function(){var x=await _updateBadges55.apply(this,arguments);try{drNotifyPopup();}catch(e){}return x;};
+var _rDaily55=rDaily;
+rDaily=async function(){
+  var today=drToday();
+  DR.view=today;DR.onlyAsk=false;
+  if(DR.jump){DR.date=null;}else if(DR.date&&DR.date!==today){DR.date=null;}
+  var j=DR.jump;DR.jump=null;
+  var x=await _rDaily55.apply(this,arguments);
+  if(j&&j!==DR.date){DR.date=j;await drLoadMine();}
+  return x;
+};
+(function(){var st=document.createElement("style");st.textContent=".drpop .md{max-width:520px;width:94%;max-height:86vh;overflow:auto;text-align:left;box-sizing:border-box}.drpopl{margin-top:10px}.drpopi{border:1px solid #dfe6e1;border-radius:10px;padding:10px 12px;margin-top:8px;background:#f6faf7}.drpoph{font-size:13px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.drpk{background:#fff0d6;color:#8a5a00}.drpopq{font-size:12px;margin-top:5px}.drpopt{font-size:14px;line-height:1.65;margin-top:6px}";document.head.appendChild(st);})();
 </script>
 </body></html>
