@@ -7494,5 +7494,34 @@ drLoadAll=async function(){
   return x;
 };
 (function(){var st=document.createElement("style");st.textContent=".drunread{background:#fff3d6;border-radius:9px;padding:9px 12px;font-size:13px;line-height:1.7;margin:8px 0}.drunread a{color:#7a4a00;font-weight:600;text-decoration:underline}";document.head.appendChild(st);})();
+
+/* ══ v57: 미확인 보고 링크로 이동하면 그 날짜의 '확인 안 한 보고'만 보여줌 ══ */
+var _drAll57=drLoadAll;
+drLoadAll=async function(){
+  var x=await _drAll57.apply(this,arguments);
+  try{
+    var card=el("drAllCard");if(!card||!DR.ceo)return x;
+    if(!card.getAttribute("data-v57")){
+      card.setAttribute("data-v57","1");
+      card.addEventListener("click",function(e){
+        var t=e.target&&e.target.closest?e.target:null;if(!t)return;
+        if(t.closest("[data-un]"))DR.onlyUnread=true;
+        else if(t.closest("[data-dr],[data-go]"))DR.onlyUnread=false;
+      },true);
+    }
+    var old=card.querySelector(".drunf");if(old)old.remove();
+    if(!DR.onlyUnread)return x;
+    var cards=[].slice.call(card.querySelectorAll(".drcard")),shown=0;
+    cards.forEach(function(c){var id=+c.getAttribute("data-id"),r=(DR.all||[]).filter(function(z){return z.id===id;})[0],un=!!(r&&!r.read_at);c.style.display=un?"":"none";if(un)shown++;});
+    var dv=document.createElement("div");dv.className="drunf";
+    dv.innerHTML=(shown?"📬 이 날짜에서 <b>확인 안 한 보고 "+shown+"건</b>만 보여 드리고 있어요.":"✅ 이 날짜의 보고는 모두 확인했어요.")+" <a href='#' data-f='all'>이 날 보고 전체 보기</a> · <a href='#' data-f='today'>오늘 보고로 돌아가기</a>";
+    var first=cards[0];if(first)first.parentNode.insertBefore(dv,first);else card.appendChild(dv);
+    dv.querySelectorAll("[data-f]").forEach(function(a){a.addEventListener("click",function(e){e.preventDefault();DR.onlyUnread=false;if(this.getAttribute("data-f")==="today")DR.view=drToday();drLoadAll();});});
+  }catch(e){}
+  return x;
+};
+var _rDaily57=rDaily;
+rDaily=async function(){DR.onlyUnread=false;return _rDaily57.apply(this,arguments);};
+(function(){var st=document.createElement("style");st.textContent=".drunf{background:#eef3fb;border-radius:9px;padding:9px 12px;font-size:13px;line-height:1.7;margin:8px 0;color:#274b78}.drunf a{color:#1d4f86;font-weight:600;text-decoration:underline}";document.head.appendChild(st);})();
 </script>
 </body></html>
