@@ -7471,5 +7471,28 @@ rDaily=async function(){
   return x;
 };
 (function(){var st=document.createElement("style");st.textContent=".drpop .md{max-width:520px;width:94%;max-height:86vh;overflow:auto;text-align:left;box-sizing:border-box}.drpopl{margin-top:10px}.drpopi{border:1px solid #dfe6e1;border-radius:10px;padding:10px 12px;margin-top:8px;background:#f6faf7}.drpoph{font-size:13px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.drpk{background:#fff0d6;color:#8a5a00}.drpopq{font-size:12px;margin-top:5px}.drpopt{font-size:14px;line-height:1.65;margin-top:6px}";document.head.appendChild(st);})();
+
+/* ══ v56: '새 보고 N' 숫자가 어느 날짜 보고인지 — 다른 날짜의 미확인 보고를 대표 화면 위에 링크로 보여줌 ══ */
+var _drAll56=drLoadAll;
+drLoadAll=async function(){
+  var x=await _drAll56.apply(this,arguments);
+  try{
+    var card=el("drAllCard");if(!card||!DR.ceo)return x;
+    var cur=DR.view||drToday(),from=drShift(drToday(),-14);
+    var q=await SB.from("daily_reports").select("id,report_date,name,login_id").is("read_at",null).gte("report_date",from).order("report_date",{ascending:false}).limit(60);
+    var old=card.querySelector(".drunread");if(old)old.remove();
+    var by={},ds=[];
+    ((q&&q.data)||[]).forEach(function(r){var d=String(r.report_date).slice(0,10);if(d===cur)return;if(!by[d]){by[d]=[];ds.push(d);}by[d].push(r.name||r.login_id);});
+    if(ds.length){
+      var dv=document.createElement("div");dv.className="drunread";
+      dv.innerHTML="📬 다른 날짜에 아직 확인 안 한 보고가 있어요: "+ds.map(function(d){return "<a href='#' data-un='"+d+"'>"+esc(drLabel(d))+" "+esc(by[d].join(", "))+"</a>";}).join(" · ");
+      var anchor=card.querySelector(".drmiss")||card.querySelector(".dropen")||card.querySelector(".drcard");
+      if(anchor)anchor.parentNode.insertBefore(dv,anchor);else card.appendChild(dv);
+      dv.querySelectorAll("[data-un]").forEach(function(a){a.addEventListener("click",function(e){e.preventDefault();DR.view=this.getAttribute("data-un");DR.onlyAsk=false;drLoadAll();});});
+    }
+  }catch(e){}
+  return x;
+};
+(function(){var st=document.createElement("style");st.textContent=".drunread{background:#fff3d6;border-radius:9px;padding:9px 12px;font-size:13px;line-height:1.7;margin:8px 0}.drunread a{color:#7a4a00;font-weight:600;text-decoration:underline}";document.head.appendChild(st);})();
 </script>
 </body></html>
