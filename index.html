@@ -7626,7 +7626,7 @@ function accRender(){
   if(!a.length){box.innerHTML="<div class='mut' style='padding:12px 0'>"+(ACC.list.length?"조건에 맞는 계정이 없어요.":"볼 수 있는 계정이 아직 없어요.")+"</div>";return;}
   var svc=[],by={};a.forEach(function(x){if(!by[x.service]){by[x.service]=[];svc.push(x.service);}by[x.service].push(x);});
   box.innerHTML=svc.map(function(s){return "<div class='accsvc'><div class='accsvct'>"+esc(s)+"</div>"+by[s].map(function(x){
-    return "<div class='accrow' data-id='"+x.id+"'><div class='accr1'><b>"+esc(x.label||s)+"</b> <span class='pill accp "+x.audience+"'>"+esc(accAudL(x))+"</span>"+(x.url?" <a href='"+esc(/^https?:\/\//.test(x.url)?x.url:"https://"+x.url)+"' target='_blank' rel='noopener' class='acclink'>접속 ↗</a>":"")+"</div>"
+    return "<div class='accrow' data-id='"+x.id+"'><div class='accr1'><b>"+esc(x.label||x.login_id||s)+"</b> <span class='pill accp "+x.audience+"'>"+esc(accAudL(x))+"</span>"+(x.url?" <a href='"+esc(/^https?:\/\//.test(x.url)?x.url:"https://"+x.url)+"' target='_blank' rel='noopener' class='acclink'>접속 ↗</a>":"")+"</div>"
       +"<div class='accr2'><span class='acck'>아이디</span><span class='accv'>"+(x.login_id?esc(x.login_id):"<span class='mut'>미입력</span>")+"</span>"+(x.login_id?"<button class='tbo accb' data-a='cid' type='button'>복사</button>":"")+"</div>"
       +"<div class='accr2'><span class='acck'>비밀번호</span><span class='accv accpw'>"+(x.has_password?"••••••••":"<span class='mut'>미입력</span>")+"</span>"+(x.has_password?"<button class='tbo accb' data-a='show' type='button'>보기</button><button class='tbo accb' data-a='cpw' type='button'>복사</button>":"")+"</div>"
       +(x.note?"<div class='accnote'>"+esc(x.note).replace(/\n/g,"<br>")+"</div>":"")
