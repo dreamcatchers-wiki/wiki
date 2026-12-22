@@ -7134,7 +7134,7 @@ var FAC_HANDLERS=["매니저가 직접 해결","드림캐쳐스 본사 직원이
 var FAC_EXT=["외부 업체","제조사 A/S"];
 function facStL(v){return v==="완료"?"해결 완료":v==="처리중"?"조치 중":"조치 전";}
 function facStOpt(cur){return ["접수","처리중","완료"].map(function(v){return "<option value='"+v+"'"+(v===cur?" selected":"")+">"+facStL(v)+"</option>";}).join("");}
-function facTabOk(){return !!(SESS&&SESS.id==="jsw");} /* 대표 확인 전까지 jsw만 */
+function facTabOk(){return !!(SESS&&SESS.id);} /* 전 직원 공개 */
 function facBranches(){var a=((APP&&APP.branches)||[]).map(function(b){return b.name;}).filter(function(n){return n&&n!==COMMON_BR;});FAC.list.forEach(function(x){if(x.store_type!=="가맹"&&a.indexOf(x.branch)===-1)a.push(x.branch);});return a;}
 function facFrBranches(){var a=[];FAC.list.forEach(function(x){if(x.store_type==="가맹"&&a.indexOf(x.branch)===-1)a.push(x.branch);});return a.sort();}
 function facBrLabel(x){return (x.store_type==="가맹"?"<span class='pill facfr'>가맹</span> ":"")+esc(x.branch);}
@@ -7600,8 +7600,8 @@ function gnQueue(){if(GN.raf)return;GN.raf=requestAnimationFrame(function(){GN.r
 
 /* ══ v60: 🔑 회사 계정 모음 — 목록은 하나, 공개 범위에 따라 보이는 사람만 다름. 비밀번호는 눌러야 보이고 열람 기록이 남음 ══ */
 var ACC={list:[],q:"",aud:""};
-function accOk(){return !!(SESS&&SESS.id==="jsw");} /* 대표 확인 전까지 jsw만 */
-function accAudL(a){return a.audience==="all"?"전 직원 공통":a.audience==="branch"?"지점: "+(a.branches||[]).join("·"):"본사만";}
+function accOk(){return !!(SESS&&SESS.id&&SESS.id!=="admin");} /* 전 직원 공개 (공용 admin 계정 제외) */
+function accAudL(a){return a.audience==="all"?"전 직원 공통":a.audience==="branch"?"본사 + "+(a.branches||[]).join("·"):"본사만";}
 function accCopy(t,msg){(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(function(){toast(msg||"복사했어요.");},function(){var a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();try{document.execCommand("copy");toast(msg||"복사했어요.");}catch(e){}a.remove();});}
 async function accLoad(){var r=await SB.rpc("list_company_accounts");if(r.error){ACC.err=errMsg(r.error);ACC.list=[];}else{ACC.err="";ACC.list=r.data||[];}}
 async function accOpen(){
@@ -7610,7 +7610,7 @@ async function accOpen(){
   var ov=document.createElement("div");ov.className="ov on uidlg accdlg";
   ov.innerHTML="<div class='md'><div class='acchd'><b>🔑 회사 계정 모음</b><span style='display:flex;gap:6px'>"+(SESS.hq?"<button class='tbm' id='accNew' type='button'>＋ 계정 추가</button>":"")+"<button class='tbo' id='accClose' type='button'>닫기</button></span></div>"
     +"<div class='accwarn'>🔒 비밀번호는 <b>보기</b>를 눌러야 보이고, 누가 언제 봤는지 기록돼요. 카톡·메모장 등 외부에 옮겨 적지 마세요.</div>"
-    +"<div class='accflt'><input id='accQ' placeholder='검색: 서비스, 아이디, 메모'>"+(SESS.hq?"<select id='accAud'><option value=''>전체</option><option value='hq'>본사만</option><option value='all'>전 직원 공통</option><option value='branch'>특정 지점</option></select>":"")+"</div>"
+    +"<div class='accflt'><input id='accQ' placeholder='검색: 서비스, 아이디, 메모'>"+(SESS.hq?"<select id='accAud'><option value=''>전체</option><option value='hq'>본사만</option><option value='all'>전 직원 공통</option><option value='branch'>본사 + 특정 지점</option></select>":"")+"</div>"
     +"<div id='accList'><div class='mut'>불러오는 중…</div></div></div>";
   document.body.appendChild(ov);
   ov.querySelector("#accClose").addEventListener("click",function(){ov.remove();});
@@ -7660,7 +7660,7 @@ function accForm(x){
    +"<div class='fd'><label>아이디</label><input class='a-id' maxlength='120' autocomplete='off' value='"+esc(x&&x.login_id||"")+"'></div>"
    +"<div class='fd'><label>비밀번호"+(x&&x.has_password?" <span class='mut'>비워 두면 지금 비밀번호 그대로</span>":"")+"</label><div style='display:flex;gap:6px'><input class='a-pw' type='password' maxlength='200' autocomplete='new-password' style='flex:1'><button class='tbo a-eye' type='button' style='padding:6px 10px'>보기</button></div>"+(x&&x.has_password?"<label class='accchk'><input type='checkbox' class='a-clear'> 저장된 비밀번호 지우기</label>":"")+"</div>"
    +"<div class='fd'><label>메모 <span class='mut'>2단계 인증 방법, 담당자 등</span></label><textarea class='a-note' rows='2' maxlength='1000'>"+esc(x&&x.note||"")+"</textarea></div>"
-   +"<div class='fd'><label>누가 볼 수 있나요 <b class='req'>필수</b></label><div class='accaud'><label><input type='radio' name='accaud' value='hq'"+(aud==="hq"?" checked":"")+"> 본사만</label><label><input type='radio' name='accaud' value='all'"+(aud==="all"?" checked":"")+"> 전 직원 공통 <span class='mut'>모든 매니저</span></label><label><input type='radio' name='accaud' value='branch'"+(aud==="branch"?" checked":"")+"> 특정 지점 매니저</label></div>"
+   +"<div class='fd'><label>누가 볼 수 있나요 <b class='req'>필수</b></label><div class='accaud'><label><input type='radio' name='accaud' value='hq'"+(aud==="hq"?" checked":"")+"> 본사만</label><label><input type='radio' name='accaud' value='all'"+(aud==="all"?" checked":"")+"> 전 직원 공통 <span class='mut'>본사 + 모든 매니저</span></label><label><input type='radio' name='accaud' value='branch'"+(aud==="branch"?" checked":"")+"> 본사 + 특정 지점 매니저</label></div>"
    +"<div class='accbrs' style='display:"+(aud==="branch"?"flex":"none")+"'>"+brs.map(function(b){return "<label><input type='checkbox' value='"+esc(b)+"'"+(cur.indexOf(b)>-1?" checked":"")+"> "+esc(b)+"</label>";}).join("")+"</div></div>"
    +"<div class='uierr'></div><div class='mbtns'><button class='bcancel' type='button'>취소</button><button class='bsave' type='button'>저장</button></div></div>";
   document.body.appendChild(ov);
