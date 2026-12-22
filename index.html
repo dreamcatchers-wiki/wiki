@@ -7523,5 +7523,39 @@ drLoadAll=async function(){
 var _rDaily57=rDaily;
 rDaily=async function(){DR.onlyUnread=false;return _rDaily57.apply(this,arguments);};
 (function(){var st=document.createElement("style");st.textContent=".drunf{background:#eef3fb;border-radius:9px;padding:9px 12px;font-size:13px;line-height:1.7;margin:8px 0;color:#274b78}.drunf a{color:#1d4f86;font-weight:600;text-decoration:underline}";document.head.appendChild(st);})();
+
+/* ══ v58: 시설 고장 '긴급' 선택 시 — 본사 팀장에게 전화로도 알리라는 안내를 크게 표시 ══ */
+var FAC_URGENT_LOGIN="khr";
+function facUrgentWho(){
+  var p=((typeof WH!=="undefined"&&WH&&WH.list)||[]).filter(function(z){return z.login_id===FAC_URGENT_LOGIN;})[0];
+  return {name:p?(p.name+" "+(p.title||"팀장")):"본사 상생운영팀 팀장",phone:p&&p.phone?String(p.phone):""};
+}
+var _facForm58=facForm;
+facForm=function(x){
+  _facForm58.apply(this,arguments);
+  var all=document.querySelectorAll(".facdlg"),ov=all[all.length-1];if(!ov)return;
+  var urg=ov.querySelector(".facurg");if(!urg)return;
+  var box=document.createElement("div");box.className="facurgbox";box.style.display="none";urg.parentNode.appendChild(box);
+  function draw(){
+    var w=facUrgentWho(),tel=w.phone.replace(/[^0-9+]/g,"");
+    box.innerHTML="<div class='facurgt'>📞 긴급 건은 지금 바로 전화로도 알려 주세요</div><div>기록만 남기면 늦게 볼 수 있어요. <b>본사 "+esc(w.name)+"</b>에게 전화로 먼저 보고한 뒤 이 기록을 저장해 주세요.</div>"
+      +(tel?"<a class='facurgcall' href='tel:"+esc(tel)+"'>📞 "+esc(w.name)+" "+esc(w.phone)+"</a>":"<button type='button' class='tbo facurgcall'>📞 비상연락망에서 번호 보기</button>");
+    var b=box.querySelector("button.facurgcall");if(b)b.addEventListener("click",function(){if(typeof whContacts==="function")whContacts();});
+  }
+  function sync(){var v=(ov.querySelector("input[name=facurg]:checked")||{}).value;box.style.display=v==="긴급"?"":"none";}
+  draw();sync();
+  ov.querySelectorAll("input[name=facurg]").forEach(function(r){r.addEventListener("change",sync);});
+  try{if(typeof whLoad==="function")Promise.resolve(whLoad()).then(function(){if(document.body.contains(ov))draw();}).catch(function(){});}catch(e){}
+  /* 긴급으로 저장하고 창이 닫히면 한 번 더 알림 */
+  var saved=false,wasUrg=false;
+  ov.querySelector(".bsave").addEventListener("click",function(){saved=true;wasUrg=((ov.querySelector("input[name=facurg]:checked")||{}).value==="긴급");},true);
+  ov.querySelector(".bcancel").addEventListener("click",function(){saved=false;},true);
+  var mo=new MutationObserver(function(){
+    if(document.body.contains(ov))return;mo.disconnect();
+    if(saved&&wasUrg&&!x){var w=facUrgentWho();setTimeout(function(){if(!document.querySelector(".facdlg"))uiAlert("🚨 긴급으로 기록했어요.\n\n아직 전화하지 않았다면 지금 본사 "+w.name+"에게 전화로 알려 주세요."+(w.phone?"\n"+w.phone:""));},600);}
+  });
+  mo.observe(document.body,{childList:true});
+};
+(function(){var st=document.createElement("style");st.textContent=".facurgbox{margin-top:10px;border:2px solid #d93025;background:#fdecea;border-radius:10px;padding:12px 14px;font-size:13.5px;line-height:1.6;color:#5f1410}.facurgt{font-size:15.5px;font-weight:800;color:#b3261e;margin-bottom:4px}.facurgcall{display:inline-block;margin-top:8px;background:#b3261e;color:#fff!important;font-weight:700;font-size:14.5px;padding:9px 14px;border-radius:9px;text-decoration:none;border:0}";document.head.appendChild(st);})();
 </script>
 </body></html>
