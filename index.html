@@ -6780,7 +6780,7 @@ async function drLoadAll(){
   if(miss.length)h+="<div class='drmiss'>아직 안 올린 사람: "+miss.map(function(o){return "<b>"+esc(o.name)+"</b>"+(o.br?"<small> "+esc(o.br)+"</small>":"");}).join(", ")+" <span class='mut'>(이날 근무 예정 기준)</span></div>";
   if(open.length)h+="<div class='dropen'>⏳ 답변을 기다리는 지난 결정 요청 "+open.length+"건: "+open.slice(0,8).map(function(x){return "<a href='#' data-go='"+String(x.report_date).slice(0,10)+"'>"+esc(x.name)+" "+drLabel(String(x.report_date).slice(0,10))+"</a>";}).join(" · ")+"</div>";
   if(!got.length)h+="<div class='mut' style='padding:8px 0'>"+(DR.onlyAsk?"결정 요청이 있는 보고가 없어요.":"이날 올라온 보고가 없어요.")+"</div>";
-  h+=got.map(function(o){var x=o.x;return "<div class='drcard"+(x.ask&&!x.reply?" hasask":"")+"' data-id='"+x.id+"'><div class='drhd'><b>"+esc(o.name)+"</b>"+(o.br?" <span class='mut'>"+esc(o.br)+"</span>":"")+"<span class='mut' style='margin-left:auto;font-size:11.5px'>"+esc(fmtDT(x.created_at))+(x.read_at?" · 확인함":"")+"</span></div>"+drBody(x)
+  h+=got.map(function(o){var x=o.x;return "<div class='drcard"+(x.ask&&!x.reply?" hasask":"")+"' data-id='"+x.id+"'><div class='drhd'><b>"+esc(o.name)+"</b>"+(o.br?" <span class='mut'>"+esc(o.br)+"</span>":"")+"<span class='mut' style='margin-left:auto;font-size:11.5px'>"+esc(fmtDT(x.submitted_at||x.created_at))+" 제출"+(x.read_at?" · 확인함":"")+"</span></div>"+drBody(x)
     +"<div class='dract'><textarea rows='2' placeholder='답변 (선택) — 적으면 이 직원 화면에 보여요'>"+esc(x.reply||"")+"</textarea><div style='display:flex;gap:6px;flex-wrap:wrap'><button class='tbm' data-a='reply'>"+(x.reply?"답변 수정":"답변 보내기")+"</button>"+(x.read_at?"":"<button class='tbo' data-a='read'>✔ 확인만</button>")+"</div></div></div>";}).join("");
   card.innerHTML=h;
   card.querySelectorAll("[data-dr]").forEach(function(b){b.addEventListener("click",function(){var a=+this.getAttribute("data-dr");DR.view=a===0?drToday():drShift(DR.view||drToday(),a);drLoadAll();});});
@@ -6899,7 +6899,7 @@ async function drsExport(){
   var head=["날짜","이름","지점·부서","한 일","못한 일(기한)","내일 할 일","확인·결정 요청","전달사항","대표 답변","답변 시각","제출 시각","수정 시각"];
   var data=rows.slice().sort(function(a,b){return String(a.report_date).localeCompare(String(b.report_date))||String(a.login_id).localeCompare(String(b.login_id));}).map(function(x){
     var p=PEOPLE[x.login_id]||{},br=(typeof calBrOf==="function"&&calBrOf(x.login_id))||[p.dept,p.title].filter(Boolean).join(" ");
-    return [String(x.report_date).slice(0,10),x.name||"",br,x.done||"",x.undone||"",x.todo||"",x.ask||"",x.memo||"",((x.reply||"")+(x.comment?(x.reply?" / ":"")+"[코멘트] "+x.comment:"")),(x.reply_at||x.comment_at)?fmtTime(x.reply_at||x.comment_at):"",fmtTime(x.created_at),x.updated_at&&x.updated_at!==x.created_at?fmtTime(x.updated_at):""];
+    return [String(x.report_date).slice(0,10),x.name||"",br,x.done||"",x.undone||"",x.todo||"",x.ask||"",x.memo||"",((x.reply||"")+(x.comment?(x.reply?" / ":"")+"[코멘트] "+x.comment:"")),(x.reply_at||x.comment_at)?fmtTime(x.reply_at||x.comment_at):"",fmtTime(x.submitted_at||x.created_at),x.updated_at&&x.updated_at!==x.created_at&&x.updated_at!==x.submitted_at?fmtTime(x.updated_at):""];
   });
   downloadCsv("업무보고_"+el("drsFrom").value+"_"+el("drsTo").value+".csv",[head].concat(data));
   toast(rows.length+"건을 내려받았어요. 엑셀에서 바로 열려요.");
