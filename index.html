@@ -7915,5 +7915,115 @@ updateBadges=async function(){
     t.innerHTML="💡 AI 제안"+(n?" <span class='tbadge'>"+n+"</span>":"");}
   if(typeof tabsLayout==="function")tabsLayout();
 };
+
+/* ══ v67: AI 제안 — 제출 즉시 1,000원 적립(어긋나면 회수), 우측 상단 적립금, 제안 건수 순위, 분기 점수 제거 ══ */
+function ideaValid(x){return x.status!=="미인정"&&x.status!=="중복";}
+function ideaStL(s){return s==="접수"?"적립됨":s==="미인정"?"미인정·회수":s==="중복"?"중복·회수":s;}
+function ideaMyPt(list,ym){return list.filter(function(x){return x.user_id===SESS.uid&&ideaValid(x)&&ideaYM(x.created_at)===ym;}).length*1000;}
+function ideaPtSet(n,all){
+  var lo=el("lout");if(!lo)return;var b=el("ideaPt");
+  if(!b){b=document.createElement("button");b.className="hbtn";b.id="ideaPt";b.type="button";lo.parentNode.insertBefore(b,el("pwHdrBtn")||lo);b.addEventListener("click",function(){goTab("idea");window.scrollTo(0,0);});}
+  b.style.display=ideaOk()?"":"none";
+  b.title=(all?"이번 달 전 직원 AI 제안 적립금":"이번 달 내 AI 제안 적립금")+" · 매월 1일에 0원부터 다시 시작해요";
+  b.innerHTML="💰 <b>"+ideaWon(n)+"</b>"+(all?"<span class='l'> 전체</span>":"");
+}
+async function ideaPtRefresh(){
+  if(!ideaOk()){var b=el("ideaPt");if(b)b.style.display="none";return;}
+  var ym=ideaYM(new Date().toISOString()),list=null;
+  if(IDEA.loaded)list=IDEA.list;
+  else{try{var s=new Date(Date.UTC(+ym.slice(0,4),+ym.slice(5,7)-1,1)-9*3600*1000).toISOString();var r=await SB.from("automation_ideas").select("user_id,status,created_at").gte("created_at",s);if(!r.error)list=r.data||[];}catch(e){}}
+  if(!list)return;
+  if(ideaCeo())ideaPtSet(list.filter(function(x){return ideaValid(x)&&ideaYM(x.created_at)===ym;}).length*1000,true);
+  else ideaPtSet(ideaMyPt(list,ym),false);
+}
+function ideaRank(){
+  var box=el("ideaRank");if(!box)return;
+  var ym=ideaYM(new Date().toISOString()),q=ideaQ(ym),by={};
+  IDEA.list.forEach(function(x){if(!ideaValid(x)||ideaQ(ideaYM(x.created_at))!==q)return;var k=x.login_id||x.name||"?";var o=by[k]||(by[k]={name:x.name||k,n:0,m:0,me:x.user_id===SESS.uid,last:x.created_at});o.n++;if(ideaYM(x.created_at)===ym)o.m++;if(x.created_at>o.last)o.last=x.created_at;});
+  var arr=Object.keys(by).map(function(k){return by[k];}).sort(function(a,b){return b.n-a.n||(a.last<b.last?-1:1);});
+  if(!arr.length){box.innerHTML="<div class='mut' style='padding:6px 2px'>아직 제안이 없어요. 지금 올리면 1등이에요.</div>";return;}
+  var max=arr[0].n,rank=0,prev=null,medal=["🥇","🥈","🥉"];
+  box.innerHTML=arr.map(function(o,i){if(o.n!==prev){rank=i+1;prev=o.n;}
+    return "<div class='idearkr"+(o.me?" me":"")+"'><span class='idearkn'>"+(rank<=3?medal[rank-1]:rank+"위")+"</span><span class='idearkw'>"+esc(o.name)+(o.me?" <i>나</i>":"")+"</span><span class='idearkb'><span style='width:"+Math.max(6,Math.round(o.n/max*100))+"%'></span></span><span class='idearkc'><b>"+o.n+"건</b>"+(o.m?" <small>이번 달 "+o.m+"건</small>":"")+"</span></div>";}).join("");
+}
+var _ideaEnsure67=ideaEnsurePage;
+ideaEnsurePage=function(){
+  var had=!!el("IDEAP"),p=_ideaEnsure67.apply(this,arguments);
+  if(p&&!had){
+    var h=p.querySelector(".ideahero"),c=document.createElement("div");c.className="card2";
+    c.innerHTML="<div class='asect' style='justify-content:space-between'><span>🏆 제안 건수 순위 <span class='mut' style='font-weight:400;font-size:12px'>이번 분기 · 회수된 제안 제외</span></span><span id='ideaMyPt' class='ideamypt'></span></div><div id='ideaRank'></div>";
+    if(h)h.parentNode.insertBefore(c,h.nextSibling);
+    var sm=p.querySelector(".ideap1");if(sm)sm.innerHTML="<small>제안 1건당</small><b>1,000원</b><small>올리는 즉시 적립 · 매월 정산, 다음 달 지급</small>";
+    var st=el("ideaFSt");if(st)[].slice.call(st.options).forEach(function(o){if(o.value||o.text!=="상태 전체"){o.value=o.value||o.text;o.text=ideaStL(o.value);}});
+  }
+  return p;
+};
+var _ideaRender67=ideaRender;
+ideaRender=function(){
+  _ideaRender67.apply(this,arguments);
+  var ym=ideaYM(new Date().toISOString()),mine=IDEA.list.filter(function(x){return x.user_id===SESS.uid;}),pt=ideaMyPt(IDEA.list,ym);
+  var my=el("ideaMy");if(my)my.textContent=ideaCeo()?"전체 "+IDEA.list.length+"건 · 확인 전 "+IDEA.list.filter(function(x){return x.status==="접수";}).length+"건":"내 제안 "+mine.length+"건";
+  var mp=el("ideaMyPt");if(mp)mp.innerHTML=ideaCeo()?"":"💰 이번 달 내 적립금 <b>"+ideaWon(pt)+"</b>";
+  document.querySelectorAll("#ideaList .ideast").forEach(function(e){var t=e.textContent.trim();e.textContent=t==="심사 대기"?"적립됨":t==="미인정"?"미인정·회수":t==="중복"?"중복·회수":t;});
+  document.querySelectorAll("#ideaList [data-f=st] option").forEach(function(o){o.text=o.value==="접수"?"적립(확인 전)":o.value==="인정"?"인정":o.value==="미인정"?"미인정(회수)":"중복(회수)";});
+  ideaRank();ideaPtRefresh();
+};
+ideaReview=async function(x,c){
+  var st=c.querySelector("[data-f=st]").value,dev=c.querySelector("[data-f=dev]").value,note=c.querySelector("[data-f=note]").value.trim();
+  if((st==="미인정"||st==="중복")&&ideaValid(x)&&!(await uiDialog({msg:"이 제안의 적립금 1,000원이 회수됩니다.\n\n「"+x.title+"」 · "+(x.name||"")+"\n\n계속할까요?",ok:"회수",cancel:"취소"})))return;
+  try{await rpc("review_automation_idea",{p_id:x.id,p_status:st,p_importance:null,p_dev:dev||null,p_note:note});}catch(e){uiAlert(errMsg(e));return;}
+  toast("저장했어요.");await ideaLoad();
+};
+ideaSave=async function(){
+  var sc=document.querySelector("input[name=ideaScope]:checked"),t=el("ideaTitle").value.trim(),d=el("ideaDetail").value.trim(),f=el("ideaFreq").value,m=parseInt(el("ideaMin").value,10),w=el("ideaWish").value.trim(),isNew=!IDEA.edit;
+  if(!t){uiAlert("어떤 업무인지 적어 주세요.");return;}
+  if(d.length<15){uiAlert("지금 어떻게 하고 있는지 조금 더 구체적으로 적어 주세요.\n(순서, 쓰는 도구, 확인하는 내용)");return;}
+  if(!f){uiAlert("얼마나 자주 하는지 골라 주세요.");return;}
+  if(!(m>=1&&m<=6000)){uiAlert("한 번에 걸리는 시간을 분 단위 숫자로 적어 주세요.");return;}
+  if(isNew){
+    var dup=IDEA.list.filter(function(x){return x.title.replace(/\s/g,"")===t.replace(/\s/g,"");})[0];
+    if(dup&&!(await uiDialog({msg:"같은 제목의 제안이 이미 있어요.\n\n「"+dup.title+"」 · "+(dup.name||"")+"\n\n같은 제안은 먼저 올린 사람만 인정되고, 나중 제안은 적립금이 회수됩니다. 그래도 올릴까요?",ok:"올리기",cancel:"취소"})))return;
+    if(!(await uiDialog({msg:"이 내용으로 제안을 올릴까요?",ok:"예",cancel:"아니오"})))return;
+  }
+  var b=el("ideaSave");b.disabled=true;
+  try{await rpc("save_automation_idea",{p_id:IDEA.edit,p_scope:sc?sc.value:"내 업무",p_title:t,p_detail:d,p_freq:f,p_minutes:m,p_wish:w});}
+  catch(e){b.disabled=false;uiAlert(String(e&&e.message||e).indexOf("LOCKED")>-1?"이미 확인이 끝난 제안은 수정할 수 없어요.":errMsg(e));return;}
+  b.disabled=false;ideaFill(null);await ideaLoad();
+  if(!isNew){toast("수정했어요.");return;}
+  uiAlert("💰 1,000원이 적립되었습니다!\n\n이번 달 내 적립금: "+ideaWon(ideaMyPt(IDEA.list,ideaYM(new Date().toISOString())))+"\n(매월 정산해 다음 달에 지급하고, 적립금은 매월 1일에 0원부터 다시 시작해요.)\n\n※ AI 도입 제안 취지와 어긋나는 경우 적립금이 회수될 수 있습니다.\n· 실제 회사 업무가 아닌 경우\n· 업무·빈도·시간이 구체적이지 않은 경우\n· 이미 올라온 제안과 같은 경우");
+};
+(function(){var s=el("ideaSave");if(s){var n=s.cloneNode(true);s.parentNode.replaceChild(n,s);n.addEventListener("click",function(){ideaSave();});}})();
+ideaTally=function(){
+  var m=IDEA.month||ideaYM(new Date().toISOString()),q=ideaQ(m),by={};
+  IDEA.list.forEach(function(x){
+    var k=x.login_id||x.name||"?",ym=ideaYM(x.created_at);
+    var o=by[k]||(by[k]={name:x.name||k,mAll:0,mBack:0,mOk:0,qOk:0});
+    if(ym===m){o.mAll++;if(ideaValid(x))o.mOk++;else o.mBack++;}
+    if(ideaQ(ym)===q&&ideaValid(x))o.qOk++;
+  });
+  var arr=Object.keys(by).map(function(k){return by[k];}).filter(function(o){return o.mAll||o.qOk;});
+  arr.sort(function(a,b){return b.mOk-a.mOk||b.qOk-a.qOk||a.name.localeCompare(b.name);});
+  return {m:m,q:q,rows:arr};
+};
+ideaAdmin=function(){
+  var card=el("ideaAdm");if(!card)return;card.style.display=ideaCeo()?"":"none";if(!ideaCeo())return;
+  var hd=card.querySelector(".asect span");if(hd)hd.innerHTML="💰 월 정산 <span class='mut' style='font-weight:400;font-size:12px'>대표만 보여요</span>";
+  var t=ideaTally();el("ideaMonth").value=t.m;
+  if(!t.rows.length){el("ideaAdmBody").innerHTML="<div class='mut' style='padding:10px 2px'>이 기간에 올라온 제안이 없어요.</div>";return;}
+  var sum=0,mm=+t.m.slice(5);
+  el("ideaAdmBody").innerHTML="<div style='overflow-x:auto'><table class='ideatb'><thead><tr><th>이름</th><th>"+mm+"월 제안</th><th>"+mm+"월 회수</th><th>"+mm+"월 적립 건수</th><th>"+mm+"월 지급액</th><th>"+t.q.slice(5)+" 누적 건수</th></tr></thead><tbody>"
+   +t.rows.map(function(o){sum+=o.mOk*1000;return "<tr><td><b>"+esc(o.name)+"</b></td><td>"+o.mAll+"건</td><td>"+(o.mBack?o.mBack+"건":"-")+"</td><td>"+o.mOk+"건</td><td><b>"+ideaWon(o.mOk*1000)+"</b></td><td>"+o.qOk+"건</td></tr>";}).join("")
+   +"</tbody></table></div><div class='mut' style='font-size:12px;margin-top:8px'>"+mm+"월 지급 합계 <b>"+ideaWon(sum)+"</b> · 제안한 달 기준이고, 미인정·중복으로 회수한 제안은 빠져요. 다음 달에 지급해요.</div>";
+};
+var _updateBadges67=updateBadges;
+updateBadges=async function(){await _updateBadges67.apply(this,arguments);try{await ideaPtRefresh();}catch(e){}};
+(function(){
+  var st=document.createElement("style");
+  st.textContent="#ideaPt{background:#ffe9a8;color:#5c4300;border-color:#f0cf6a;font-weight:600}#ideaPt b{font-weight:800}@media(max-width:600px){#ideaPt .l{display:none}#ideaPt{padding:5px 8px}}"
+   +".idearv [data-f=imp]{display:none}.ideamypt{font-size:13px;font-weight:400;background:#fff6d8;color:#5c4300;border-radius:999px;padding:4px 12px}.ideamypt:empty{display:none}.ideamypt b{font-weight:800}"
+   +".idearkr{display:flex;align-items:center;gap:10px;padding:7px 4px;border-bottom:1px solid #eef2ef;font-size:14px}.idearkr:last-child{border-bottom:0}.idearkr.me{background:#f3f9f5;border-radius:8px}.idearkn{width:38px;text-align:center;font-weight:700;font-size:15px;color:#5b6b61}.idearkw{width:92px;font-weight:700;white-space:nowrap}.idearkw i{font-style:normal;font-size:11px;font-weight:700;background:#115a2f;color:#fff;border-radius:8px;padding:1px 6px;margin-left:3px}"
+   +".idearkb{flex:1;height:10px;background:#eef2ef;border-radius:6px;overflow:hidden}.idearkb span{display:block;height:100%;background:#1f7a4a;border-radius:6px}.idearkc{min-width:112px;text-align:right;white-space:nowrap}.idearkc small{color:#8a938d;font-size:11.5px;margin-left:4px}@media(max-width:600px){.idearkw{width:68px}.idearkc{min-width:0}.idearkc small{display:none}}";
+  document.head.appendChild(st);
+})();
 </script>
 </body></html>
