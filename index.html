@@ -7704,5 +7704,31 @@ updateBadges=async function(){var x=await _updateBadges60.apply(this,arguments);
    +".accaud,.accbrs{display:flex;gap:6px 14px;flex-wrap:wrap}.accaud label,.accbrs label,.accchk{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:400}.accaud input,.accbrs input,.accchk input{width:auto!important;margin:0}.accbrs{margin-top:8px;padding:8px 10px;background:#f4f7fb;border-radius:8px}.accchk{margin-top:6px}";
   document.head.appendChild(st);
 })();
+
+/* ══ v65: 모바일 '더보기'도 PC와 같은 묶음으로 — 전체 메뉴를 묶음 제목 아래에 세부 메뉴로 보여 줌 ══ */
+openMoreMenu=function(){
+  var tabs=document.querySelector(".tabs");if(!tabs)return;
+  var used={},groups=GN_GROUPS.slice();GN_GROUPS.forEach(function(g){g.ids.forEach(function(i){used[i]=1;});});
+  [].slice.call(tabs.querySelectorAll(".tab")).forEach(function(t){if(t.id&&t.id!=="tmore"&&!used[t.id])groups.push({ids:[t.id]});});
+  var btn=function(k){return "<button class='morei"+(k.classList.contains("on")?" on":"")+"' data-t='"+k.id+"'>"+k.innerHTML+"</button>";};
+  var h="<div class='md'><div class='asect'>전체 메뉴</div>",single="",grp=false,flush=function(){if(single){h+=(grp?"<div class='moresep'></div>":"")+"<div class='moreg'>"+single+"</div>";single="";}};
+  groups.forEach(function(g){
+    var kids=g.ids.map(function(i){return el(i);}).filter(gnVis);if(!kids.length)return;
+    if(kids.length===1||!g.label){single+=btn(kids[0]);return;}
+    flush();grp=true;
+    h+="<div class='moregt'>"+g.label+"</div><div class='moreg'>"+kids.map(btn).join("")+"</div>";
+  });
+  flush();
+  h+="<div class='mbtns'><button class='bcancel morex'>닫기</button></div></div>";
+  var ov=document.createElement("div");ov.className="ov on morem";ov.innerHTML=h;document.body.appendChild(ov);
+  ov.addEventListener("click",function(e){if(e.target===ov||e.target.classList.contains("morex"))ov.remove();});
+  ov.querySelectorAll(".morei").forEach(function(b){b.addEventListener("click",function(){var id=this.getAttribute("data-t");ov.remove();var t=el(id);if(t)t.click();});});
+};
+(function(){
+  var m=el("tmore");if(m){var n=m.cloneNode(true);m.parentNode.replaceChild(n,m);n.addEventListener("click",function(){openMoreMenu();});}
+  var st=document.createElement("style");
+  st.textContent=".morem .md{max-height:88vh;overflow:auto;box-sizing:border-box}.morem .moreg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.moregt{font-size:12.5px;font-weight:700;color:#0d5c3a;margin:14px 0 0;padding-top:10px;border-top:1px solid #e3ebe6}.moresep{border-top:1px solid #e3ebe6;margin:14px 0 12px}.morei.on{border-color:#0d5c3a;background:#eaf3ee;font-weight:700}.morei .tbadge{margin-left:4px}";
+  document.head.appendChild(st);
+})();
 </script>
 </body></html>
