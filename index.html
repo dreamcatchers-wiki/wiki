@@ -8385,5 +8385,82 @@ om=function(id){
     if(el("bmtit").value.trim()&&el("bmcon").value.trim()){BM_T=null;setTimeout(function(){toast("‘"+t.name+"’에 저장했어요.");},50);}
   },true);
 })();
+
+/* ══ v72: 지점별 정보 — 항목 삭제는 승인제. 매니저·본사 직원은 '삭제 요청', 대표·김영석 파트장이 승인하면 삭제(승인자는 바로 삭제 가능) ══ */
+function bdApprover(){return !!(SESS&&(SESS.id==="jsw"||SESS.id==="kys"));}
+function bdPending(){var a=[];(APP.branches||[]).forEach(function(b,bi){(b.items||[]).forEach(function(it,ii){if(it&&it.delReq)a.push({bi:bi,ii:ii,b:b.name,t:it.title});});});return a;}
+var _afterBranchRender72=afterBranchRender;
+afterBranchRender=function(br){
+  _afterBranchRender72.apply(this,arguments);
+  var bc=el("bc");if(!bc||!SESS)return;
+  var bi=BBI,cur=APP.branches[bi];if(!cur)return;
+  var can=canEditBranchIdx(bi),ap=bdApprover(),name=cur.name;
+  if(!ap)bc.querySelectorAll(".bdel").forEach(function(b){b.style.display="none";});
+  var hint=bc.querySelector(".bq-bar .mut");
+  if(hint)hint.innerHTML="고칠 항목을 눌러 펼치면 아래에 <b>✏️ 이 항목 수정</b>과 <b>🗑 "+(ap?"삭제":"삭제 요청")+"</b> 버튼이 있어요."+(ap?"":" 삭제는 대표·김영석 파트장이 승인하면 지워져요.");
+  bc.querySelectorAll(".bcard[data-ii]").forEach(function(card){
+    var ii=+card.getAttribute("data-ii"),it=cur.items[ii],body=card.querySelector(".bbody");
+    if(!it||!body||body.querySelector(".bd-x"))return;
+    var title=it.title;
+    var find=function(){var b=(APP.branches||[]).filter(function(x){return x.name===name;})[0];if(!b)return null;var k=(b.items[ii]&&b.items[ii].title===title)?ii:b.items.findIndex(function(x){return x.title===title;});return k<0?null:{b:b,k:k};};
+    var lost=function(){uiAlert("항목을 찾을 수 없어요. 화면을 새로고침한 뒤 다시 해 주세요.");};
+    if(it.delReq){
+      var hd=card.querySelector(".btit");
+      if(hd&&!hd.querySelector(".bd-pill")){var p=document.createElement("span");p.className="pill bd-pill";p.textContent="🗑 삭제 요청 중";hd.appendChild(p);}
+      var box=document.createElement("div");box.className="bd-x bd-box";
+      box.innerHTML="<b>🗑 삭제 요청</b> "+esc(it.delReq.by||"")+" · "+esc(fmtDT(it.delReq.at))
+        +(it.delReq.why?"<div class='bd-why'>사유: "+esc(it.delReq.why)+"</div>":"")
+        +"<div class='bd-btns'>"+(ap?"<button class='tbm' data-bd='ok'>삭제 승인</button><button class='tbo' data-bd='no'>반려 (항목 유지)</button>":(can?"<button class='tbo' data-bd='no'>요청 취소</button>":""))+"</div>"
+        +(ap?"":"<div class='mut' style='font-size:11.5px;margin-top:4px'>대표·김영석 파트장이 승인하면 지워져요.</div>");
+      body.appendChild(box);
+      box.querySelectorAll("[data-bd]").forEach(function(btn){btn.addEventListener("click",async function(e){
+        e.stopPropagation();
+        var a=this.getAttribute("data-bd"),f=find();if(!f){lost();return;}
+        if(a==="ok"){
+          if(!bdApprover())return;
+          var ok=await uiDialog({msg:"‘"+name+"’의 ‘"+title+"’ 항목을 삭제할까요? 삭제하면 되돌릴 수 없어요.",ok:"삭제",cancel:"취소"});if(!ok)return;
+          f=find();if(!f){lost();return;}
+          f.b.items.splice(f.k,1);sv();toast("삭제했어요.");
+        }else{delete f.b.items[f.k].delReq;sv();toast(ap?"반려했어요. 항목은 그대로 있어요.":"삭제 요청을 취소했어요.");}
+        rBranch();
+      });});
+    }else if(can){
+      var b=document.createElement("button");b.className="cpb bd-x bd-req";b.textContent=ap?"🗑 삭제":"🗑 삭제 요청";
+      b.addEventListener("click",async function(e){
+        e.stopPropagation();
+        var f=find();if(!f){lost();return;}
+        if(ap){
+          var ok=await uiDialog({msg:"‘"+name+"’의 ‘"+title+"’ 항목을 삭제할까요? 삭제하면 되돌릴 수 없어요.",ok:"삭제",cancel:"취소"});if(!ok)return;
+          f=find();if(!f){lost();return;}
+          f.b.items.splice(f.k,1);sv();toast("삭제했어요.");
+        }else{
+          var why=await uiDialog({msg:"‘"+title+"’ 항목 삭제를 요청할까요? 대표·김영석 파트장이 승인하면 지워져요.",input:"text",hint:"삭제 사유 (예: 테스트로 만든 항목, 더 이상 안 쓰는 내용)",check:function(v){return String(v||"").trim()?"":"삭제 사유를 적어 주세요.";},ok:"삭제 요청",cancel:"취소"});
+          if(why==null)return;
+          f=find();if(!f){lost();return;}
+          f.b.items[f.k].delReq={by:SESS.name,id:SESS.id,at:new Date().toISOString(),why:String(why).trim().slice(0,200)};
+          sv();toast("삭제를 요청했어요. 승인되면 지워져요.");
+        }
+        rBranch();
+      });
+      body.appendChild(b);
+    }
+  });
+  if(ap){
+    var pd=bdPending();
+    if(pd.length){
+      var bn=document.createElement("div");bn.className="bd-ban";
+      bn.innerHTML="🗑 삭제 승인을 기다리는 항목 "+pd.length+"건: "+pd.map(function(x,i){return "<a href='#' data-i='"+i+"'>"+esc(x.b)+" · "+esc(x.t)+"</a>";}).join(" , ");
+      bc.insertBefore(bn,bc.firstChild);
+      bn.querySelectorAll("[data-i]").forEach(function(a){a.addEventListener("click",function(e){e.preventDefault();var x=pd[+this.getAttribute("data-i")];openBranchItem(x.bi,x.ii);});});
+    }
+  }
+};
+var BD_SEEN=0,_updateBadges72=updateBadges;
+updateBadges=async function(){
+  var x=await _updateBadges72.apply(this,arguments);
+  try{if(bdApprover()){var n=bdPending().length;if(n&&n!==BD_SEEN)toast("지점별 정보에 삭제 승인을 기다리는 항목이 "+n+"건 있어요.",6000);BD_SEEN=n;}}catch(e){}
+  return x;
+};
+(function(){var st=document.createElement("style");st.textContent=".bd-req{margin-left:6px;border-color:#b3261e;color:#b3261e;background:#fff5f4;font-weight:600}.bd-pill{margin-left:8px;background:#fde7e4;color:#a3271e;font-size:11px}.bd-box{margin-top:10px;border:1px solid #f1c1bb;background:#fff5f4;border-radius:10px;padding:9px 12px;font-size:13px;line-height:1.6}.bd-why{margin-top:3px}.bd-btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.bd-ban{background:#fde7e4;color:#7a1f18;border-radius:9px;padding:9px 12px;font-size:13px;line-height:1.7;margin:10px 0 4px}.bd-ban a{color:#7a1f18;font-weight:600;text-decoration:underline}";document.head.appendChild(st);})();
 </script>
 </body></html>
