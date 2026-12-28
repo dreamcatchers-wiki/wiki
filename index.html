@@ -8600,5 +8600,109 @@ rGaps=async function(){
   });
 };
 (function(){var st=document.createElement("style");st.textContent=".gapnote{background:#eef5f0;border-radius:9px;padding:9px 12px;font-size:12.5px;line-height:1.65;margin-bottom:10px;color:#0b4e22}.gapdone{border-color:#bcd9c6!important}.gapans{margin:8px 0;border:1px solid #cfe0d6;background:#f6faf7;border-radius:9px;padding:9px 12px;font-size:13px;line-height:1.6}.gapq{font-size:12px;margin-top:3px;white-space:pre-line}.gapanst{margin-top:5px;white-space:pre-line}";document.head.appendChild(st);})();
+
+/* ══ v75: 매뉴얼 추가 — 엑셀(.xlsx)·파워포인트(.pptx)도 직접 넣어 글자를 뽑아 옴(시트별·슬라이드별). 원본도 함께 보관 ══ */
+function kbXml(s){return new DOMParser().parseFromString(s,"application/xml");}
+function kbTags(n,name){return Array.prototype.slice.call(n.getElementsByTagNameNS("*",name));}
+async function extractPptx(buf){
+  await loadScript(LIB.jszip);
+  var zip=await window.JSZip.loadAsync(buf);
+  var names=Object.keys(zip.files).filter(function(n){return /^ppt\/slides\/slide\d+\.xml$/i.test(n);}).sort(function(a,b){return (+a.match(/slide(\d+)\.xml/i)[1])-(+b.match(/slide(\d+)\.xml/i)[1]);});
+  if(!names.length)throw new Error("슬라이드를 찾지 못했습니다.");
+  var out=[];
+  for(var i=0;i<names.length;i++){
+    var xml=kbXml(await zip.file(names[i]).async("string")),lines=[];
+    kbTags(xml,"p").forEach(function(p){var t=kbTags(p,"t").map(function(x){return x.textContent;}).join("").replace(/\s+/g," ").trim();if(t)lines.push(t);});
+    if(lines.length)out.push("[슬라이드 "+(i+1)+"]\n"+lines.join("\n"));
+  }
+  return out.join("\n\n");
+}
+async function extractXlsx(buf){
+  await loadScript(LIB.jszip);
+  var zip=await window.JSZip.loadAsync(buf),rd=async function(n){var f=zip.file(n);return f?await f.async("string"):"";};
+  var shared=[],ss=await rd("xl/sharedStrings.xml");
+  if(ss)kbTags(kbXml(ss),"si").forEach(function(si){shared.push(kbTags(si,"t").filter(function(t){return !(t.parentNode&&t.parentNode.localName==="rPh");}).map(function(t){return t.textContent;}).join(""));});
+  var wb=await rd("xl/workbook.xml");if(!wb)throw new Error("엑셀 파일 형식을 읽지 못했습니다.");
+  var rel={},rx=await rd("xl/_rels/workbook.xml.rels");
+  if(rx)kbTags(kbXml(rx),"Relationship").forEach(function(r){rel[r.getAttribute("Id")]=r.getAttribute("Target");});
+  var dateXf=[],sty=await rd("xl/styles.xml");
+  if(sty){
+    var sx0=kbXml(sty),fm={};
+    kbTags(sx0,"numFmt").forEach(function(n){fm[n.getAttribute("numFmtId")]=n.getAttribute("formatCode")||"";});
+    var cx=kbTags(sx0,"cellXfs")[0];
+    if(cx)kbTags(cx,"xf").forEach(function(x){var id=+x.getAttribute("numFmtId"),code=fm[id];
+      dateXf.push(code!=null?/[ymdhs]/i.test(String(code).replace(/"[^"]*"|\[[^\]]*\]|\\./g,"")):((id>=14&&id<=22)||(id>=27&&id<=36)||(id>=45&&id<=47)||(id>=50&&id<=58)));});
+  }
+  var p2=function(n){return (n<10?"0":"")+n;};
+  var serial=function(v){var n=parseFloat(v);if(!(n>0&&n<200000))return v;var d=new Date(Date.UTC(1899,11,30)+Math.round(n*86400000));
+    var day=d.getUTCFullYear()+"-"+p2(d.getUTCMonth()+1)+"-"+p2(d.getUTCDate()),tm=p2(d.getUTCHours())+":"+p2(d.getUTCMinutes());
+    return n<1?tm:(n%1?day+" "+tm:day);};
+  var out=[],sheets=kbTags(kbXml(wb),"sheet");
+  for(var i=0;i<sheets.length;i++){
+    var sh=sheets[i],rid=sh.getAttribute("r:id")||sh.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships","id"),tg=rel[rid]||("worksheets/sheet"+(i+1)+".xml");
+    var path=tg.charAt(0)==="/"?tg.slice(1):"xl/"+tg.replace(/^\.\//,""),sx=await rd(path);if(!sx)continue;
+    var rows=[];
+    kbTags(kbXml(sx),"row").forEach(function(r){
+      var cells=[];
+      kbTags(r,"c").forEach(function(c){
+        var t=c.getAttribute("t"),v=kbTags(c,"v")[0],val="";
+        if(t==="s")val=v?(shared[+v.textContent]||""):"";
+        else if(t==="inlineStr")val=kbTags(c,"t").map(function(x){return x.textContent;}).join("");
+        else{val=v?v.textContent:"";if(val!==""&&(!t||t==="n")&&dateXf[+c.getAttribute("s")])val=serial(val);}
+        val=String(val).replace(/\s*\n\s*/g," ").trim();
+        if(/^-?\d+\.\d{7,}$/.test(val))val=String(Math.round(parseFloat(val)*10000)/10000);
+        if(val!=="")cells.push(val);
+      });
+      if(cells.length)rows.push(cells.join(" | "));
+    });
+    if(rows.length)out.push("[시트: "+(sh.getAttribute("name")||("시트"+(i+1)))+"]\n"+rows.join("\n"));
+  }
+  return out.join("\n\n");
+}
+var KB_EXT=["txt","md","pdf","docx","hwpx","hwp","xlsx","pptx"];
+kbImport=async function(file){
+  var stat=el("kbFileStatus");
+  var ext=(file.name.split(".").pop()||"").toLowerCase();
+  if(ext==="xls"||ext==="ppt"){uiAlert("옛 형식(."+ext+") 파일은 읽을 수 없어요.\n"+(ext==="xls"?"엑셀":"파워포인트")+"에서 ‘다른 이름으로 저장’으로 ."+ext+"x 로 저장한 뒤 다시 넣어 주세요.");return;}
+  if(KB_EXT.indexOf(ext)===-1){uiAlert("PDF, 워드(.docx), 한글(.hwpx, .hwp), 엑셀(.xlsx), 파워포인트(.pptx), 텍스트 파일만 넣을 수 있어요.");return;}
+  if(file.size>30*1024*1024){uiAlert("30MB 이하 파일만 넣을 수 있어요.");return;}
+  stat.textContent=file.name+" 읽는 중…";
+  var text="";
+  try{
+    var buf=await file.arrayBuffer();
+    if(ext==="pdf")text=await extractPdf(buf);
+    else if(ext==="docx")text=await extractDocx(buf);
+    else if(ext==="hwpx")text=await extractHwpx(buf);
+    else if(ext==="hwp")text=await extractHwp(buf);
+    else if(ext==="xlsx")text=await extractXlsx(buf);
+    else if(ext==="pptx")text=await extractPptx(buf);
+    else text=new TextDecoder("utf-8").decode(buf);
+  }catch(e){
+    stat.textContent="";
+    uiAlert("파일에서 글자를 읽지 못했어요.\n"+(e&&e.message?e.message+"\n":"")+(ext==="hwp"?"한글에서 'PDF' 또는 'hwpx'로 저장한 뒤 다시 넣어 주세요.":(ext==="xlsx"||ext==="pptx")?"암호가 걸린 파일은 읽을 수 없어요. 암호를 풀거나 PDF로 저장해서 다시 넣어 주세요.":"다른 형식으로 저장해서 다시 시도해 주세요."));
+    return;
+  }
+  text=String(text||"").replace(/\r/g,"").replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();
+  if(text.replace(/\s/g,"").length<20){
+    stat.textContent="";
+    uiAlert(ext==="pdf"?"이 PDF에서 글자를 찾지 못했어요.\n종이를 스캔한 PDF는 글자가 그림으로 되어 있어 읽을 수 없습니다. 원본 파일(한글·워드)로 넣어 주세요.":ext==="pptx"?"이 파워포인트에서 글자를 거의 찾지 못했어요.\n그림으로 된 슬라이드는 읽을 수 없습니다. 내용을 글로 적어 주세요.":"파일에서 글자를 거의 찾지 못했어요. 내용을 확인해 주세요.");
+    return;
+  }
+  var cut=text.length>150000;if(cut)text=text.slice(0,150000);
+  el("kbcon").value=text;
+  if(!el("kbtit").value.trim())el("kbtit").value=file.name.replace(/\.[^.]+$/,"");
+  stat.textContent="원본 보관 중… ";
+  var path="all/manual/"+Date.now()+"_"+Math.random().toString(36).slice(2,7)+"_"+safeName(file.name);
+  var up=await SB.storage.from(BUCKET).upload(path,file,{contentType:file.type||"application/octet-stream",upsert:false});
+  KB_FILE=up.error?null:{type:"storage",path:path,name:file.name,size:file.size};
+  stat.textContent=file.name+" · "+text.length.toLocaleString()+"자를 불러왔어요. 아래 내용을 확인하고 저장해 주세요."+(cut?" (너무 길어 앞 15만 자만 넣었어요)":"")+(ext==="xlsx"?" 엑셀은 칸을 ‘ | ’로 나눠 한 줄씩 가져와요. 숫자·날짜가 맞게 들어왔는지 확인해 주세요.":"")+(up.error?" (원본 보관 실패: "+up.error.message+")":"");
+};
+(function(){
+  var inp=el("kbFileInput");if(!inp)return;
+  inp.setAttribute("accept",".pdf,.docx,.hwpx,.hwp,.xlsx,.pptx,.txt,.md");
+  var lb=inp.closest("label"),box=lb&&lb.parentNode;if(!box)return;
+  Array.prototype.forEach.call(box.querySelectorAll("div"),function(d){if(d.children.length===0&&/스캔한 PDF/.test(d.textContent))d.textContent="PDF, 워드(.docx), 한글(.hwpx, .hwp), 엑셀(.xlsx), 파워포인트(.pptx) 파일의 글자를 뽑아 위 내용 칸에 채우고, 원본 파일도 함께 보관합니다. 스캔한 PDF와 그림으로 된 슬라이드는 글자를 읽을 수 없어요.";});
+  Array.prototype.forEach.call(document.querySelectorAll("#kbm label, #kbm div"),function(d){if(d.children.length===0&&/파일에서 불러오기/.test(d.textContent))d.textContent="파일에서 불러오기 (PDF · 워드 · 한글 · 엑셀 · 파워포인트)";});
+})();
 </script>
 </body></html>
