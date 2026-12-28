@@ -8236,11 +8236,11 @@ facForm=function(x){
   _facForm69.apply(this,arguments);
   var all=document.querySelectorAll(".facdlg"),ov=all[all.length-1];if(!ov)return;
   var urg=ov.querySelector(".facurg");
-  if(urg&&!x){var n=document.createElement("div");n.className="mut fachqnote";n.innerHTML="등록하면 본사 <b>김영석 파트장</b>이 확인하고, 본사가 처리할지 매니저가 처리할지 정해서 답변해요. <b>긴급</b>만 알림톡이 바로 가고, 보통·낮음은 목록에만 떠요.";urg.parentNode.insertBefore(n,urg.nextSibling);}
+  if(urg&&!x){var n=document.createElement("div");n.className="mut fachqnote";n.innerHTML="등록하면 본사 <b>김영석 파트장</b>이 확인하고, 본사가 처리할지 매니저가 처리할지 정해서 답변해요. <b>긴급·보통</b>은 알림톡이 바로 가고, 낮음은 목록에만 떠요.";urg.parentNode.insertBefore(n,urg.nextSibling);}
   var at=ov.querySelector(".facact0 .faccostt .mut");if(at)at.textContent="지금까지 내가 조치한 내용을 남겨요. 직접 해결했으면 ‘이미 해결함’을 고르세요 — 본사 답변 없이 기록만 남아요.";
   if(!x)ov.querySelector(".bsave").addEventListener("click",function(){
     var u=(ov.querySelector("input[name=facurg]:checked")||{}).value||"보통",s0=(ov.querySelector("input[name=facst0]:checked")||{}).value||"처리중";
-    FAC.pend=(u==="긴급"&&s0!=="완료")?1:null;
+    FAC.pend=(u!=="낮음"&&s0!=="완료")?1:null;
   },true);
 };
 var _facFiltered69=facFiltered;
