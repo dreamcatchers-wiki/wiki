@@ -8462,5 +8462,109 @@ updateBadges=async function(){
   return x;
 };
 (function(){var st=document.createElement("style");st.textContent=".bd-req{margin-left:6px;border-color:#b3261e;color:#b3261e;background:#fff5f4;font-weight:600}.bd-pill{margin-left:8px;background:#fde7e4;color:#a3271e;font-size:11px}.bd-box{margin-top:10px;border:1px solid #f1c1bb;background:#fff5f4;border-radius:10px;padding:9px 12px;font-size:13px;line-height:1.6}.bd-why{margin-top:3px}.bd-btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.bd-ban{background:#fde7e4;color:#7a1f18;border-radius:9px;padding:9px 12px;font-size:13px;line-height:1.7;margin:10px 0 4px}.bd-ban a{color:#7a1f18;font-weight:600;text-decoration:underline}";document.head.appendChild(st);})();
+
+/* ══ v73: 회사 계정 모음 — 구글시트에서 복사한 행을 붙여넣어 아이디·비밀번호를 한 번에 채움(본사만). 기존 계정은 채우고, 없는 계정은 새로 추가 ══ */
+var ACCP_F=[["","사용 안 함"],["service","서비스(사이트) *"],["label","구분 이름"],["login","아이디"],["password","비밀번호"],["url","접속 주소"],["note","메모"]];
+function accpGuess(h){
+  h=String(h||"").replace(/\s/g,"").toLowerCase();if(!h)return "";
+  if(/비밀번호|비번|패스워드|password|^pw$|^pwd$/.test(h))return "password";
+  if(/아이디|^id$|계정id|로그인|login|userid|username/.test(h))return "login";
+  if(/url|주소|링크|사이트주소|접속/.test(h))return "url";
+  if(/메모|비고|참고|note|설명/.test(h))return "note";
+  if(/구분|용도|지점|label|계정명|이름/.test(h))return "label";
+  if(/서비스|사이트|플랫폼|service|site|업체|프로그램|어플|앱/.test(h))return "service";
+  return "";
+}
+function accpParse(t){
+  var rows=[],row=[],cur="",q=false;t=String(t||"").replace(/\r\n?/g,"\n");
+  for(var i=0;i<t.length;i++){var c=t[i];
+    if(q){if(c==='"'){if(t[i+1]==='"'){cur+='"';i++;}else q=false;}else cur+=c;}
+    else if(c==='"'&&cur==="")q=true;
+    else if(c==="\t"){row.push(cur);cur="";}
+    else if(c==="\n"){row.push(cur);rows.push(row);row=[];cur="";}
+    else cur+=c;}
+  row.push(cur);rows.push(row);
+  return rows.filter(function(r){return r.some(function(x){return String(x).trim()!=="";});});
+}
+function accpKey(s){return String(s||"").replace(/\s/g,"").toLowerCase();}
+function accpMatch(r){
+  var c=ACC.list.filter(function(x){return accpKey(x.service)===accpKey(r.service);});if(!c.length)return null;
+  var m;
+  if(r.login){m=c.filter(function(x){return x.login_id&&accpKey(x.login_id)===accpKey(r.login);});if(m.length===1)return m[0];}
+  if(r.label){m=c.filter(function(x){return accpKey(x.label)===accpKey(r.label);});if(m.length===1)return m[0];}
+  if(!r.label&&c.length===1&&(!c[0].login_id||!r.login||accpKey(c[0].login_id)===accpKey(r.login)))return c[0];
+  return null;
+}
+function accPaste(){
+  if(!SESS||!SESS.hq)return;
+  var ov=document.createElement("div");ov.className="ov on uidlg accpdlg";
+  ov.innerHTML="<div class='md'><div class='acchd'><b>📋 시트에서 붙여넣기</b><button class='tbo' type='button' data-x='close'>닫기</button></div>"
+    +"<div class='accwarn'>구글시트에서 계정이 적힌 칸들을 <b>제목 줄까지 함께</b> 드래그해 복사(Ctrl+C)한 뒤 아래 칸에 붙여넣기(Ctrl+V) 하세요. 붙여넣은 내용은 이 화면에서만 읽고, 저장을 누르기 전에는 어디에도 올라가지 않아요.</div>"
+    +"<textarea class='accpta' rows='5' placeholder='여기를 누르고 Ctrl+V'></textarea>"
+    +"<div class='accpstep2' style='display:none'></div></div>";
+  document.body.appendChild(ov);
+  var ta=ov.querySelector(".accpta"),st2=ov.querySelector(".accpstep2"),rows=[],map=[],hasHead=true;
+  ov.querySelector("[data-x=close]").addEventListener("click",function(){rows=[];ov.remove();});
+  function build(){
+    var body=hasHead?rows.slice(1):rows,out=[];
+    body.forEach(function(r){var o={};map.forEach(function(f,i){if(f&&String(r[i]||"").trim()!==""&&o[f]==null)o[f]=f==="password"?String(r[i]):String(r[i]).trim();});if(o.service||o.login||o.password)out.push(o);});
+    return out;
+  }
+  function draw(){
+    var n=Math.max.apply(null,rows.map(function(r){return r.length;})),items=build();
+    var over=!!(st2.querySelector(".accpover")&&st2.querySelector(".accpover").checked),aud=(st2.querySelector(".accpaud")||{}).value||"hq";
+    var h="<div class='accpmap'><b>① 각 칸이 무엇인지 확인</b> <label style='font-weight:400;font-size:12.5px;margin-left:8px'><input type='checkbox' class='accphead'"+(hasHead?" checked":"")+"> 첫 줄은 제목 줄</label><div class='tblw'><table class='tbl'><tr>";
+    for(var i=0;i<n;i++)h+="<th><select data-c='"+i+"'>"+ACCP_F.map(function(f){return "<option value='"+f[0]+"'"+(map[i]===f[0]?" selected":"")+">"+f[1]+"</option>";}).join("")+"</select></th>";
+    h+="</tr>"+rows.slice(0,hasHead?3:2).map(function(r,ri){var s="<tr>";for(var i=0;i<n;i++){var v=String(r[i]==null?"":r[i]);s+="<td>"+((map[i]==="password"&&!(hasHead&&ri===0))?(v?"••••••":""):esc(v.length>24?v.slice(0,24)+"…":v))+"</td>";}return s+"</tr>";}).join("")+"</table></div></div>";
+    var need=map.indexOf("service")===-1;
+    h+="<div class='accpmap'><b>② 저장될 내용 "+items.length+"건</b> <span class='mut'>비밀번호는 가려서 보여 드려요</span>";
+    if(need)h+="<div class='merr' style='display:block'>‘서비스(사이트)’ 칸을 하나 골라 주세요.</div>";
+    else{
+      h+="<div class='tblw' style='max-height:260px;overflow:auto'><table class='tbl'><tr><th>처리</th><th>서비스</th><th>구분</th><th>아이디</th><th>비밀번호</th></tr>"+items.map(function(r){var m=r.service?accpMatch(r):null,skipPw=m&&m.has_password&&!over&&r.password;
+        return "<tr><td>"+(!r.service?"<span style='color:#b3261e'>서비스 없음 · 건너뜀</span>":m?"<span class='pill p-done'>기존 계정 채움</span>":"<span class='pill p-new'>새로 추가</span>")+"</td><td>"+esc(r.service||"")+"</td><td>"+esc(r.label||(m&&m.label)||"")+"</td><td>"+esc(r.login||"")+"</td><td>"+(r.password?(skipPw?"<span class='mut'>이미 있음 · 유지</span>":"••••••"):"<span class='mut'>없음</span>")+"</td></tr>";}).join("")+"</table></div>"
+       +"<div class='accpopt'><label><input type='checkbox' class='accpover'"+(over?" checked":"")+"> 이미 비밀번호가 들어 있는 계정도 새 비밀번호로 바꾸기</label>"
+       +"<label>새로 추가되는 계정 공개 범위 <select class='accpaud'><option value='hq'"+(aud==="hq"?" selected":"")+">본사만</option><option value='all'"+(aud==="all"?" selected":"")+">전 직원 공통</option></select></label></div>"
+       +"<div class='mbtns'><button class='bcancel' type='button' data-x='re'>다시 붙여넣기</button><button class='bsave' type='button' data-x='go'>"+items.filter(function(r){return r.service;}).length+"건 저장하기</button></div><div class='accpres mut'></div>";
+    }
+    h+="</div>";st2.innerHTML=h;st2.style.display="";
+    st2.querySelectorAll("select[data-c]").forEach(function(s){s.addEventListener("change",function(){var i=+this.getAttribute("data-c"),v=this.value;if(v)map.forEach(function(f,k){if(f===v&&k!==i)map[k]="";});map[i]=v;draw();});});
+    st2.querySelector(".accphead").addEventListener("change",function(){hasHead=this.checked;draw();});
+    var ovr=st2.querySelector(".accpover");if(ovr)ovr.addEventListener("change",draw);
+    var re=st2.querySelector("[data-x=re]");if(re)re.addEventListener("click",function(){rows=[];st2.style.display="none";st2.innerHTML="";ta.style.display="";ta.value="";ta.focus();});
+    var go=st2.querySelector("[data-x=go]");if(go)go.addEventListener("click",async function(){
+      var list=build().filter(function(r){return r.service;}),ov2=st2.querySelector(".accpover").checked,au=st2.querySelector(".accpaud").value,res=st2.querySelector(".accpres");
+      if(!list.length)return;
+      if(!(await uiDialog({msg:list.length+"건을 회사 계정 모음에 저장할까요?",ok:"저장",cancel:"취소"})))return;
+      go.disabled=true;var okN=0,addN=0,fail=[];
+      for(var i=0;i<list.length;i++){
+        var r=list[i],m=accpMatch(r),setPw=!!r.password&&!(m&&m.has_password&&!ov2);
+        res.textContent="저장 중… "+(i+1)+" / "+list.length;
+        var a=m?{p_id:m.id,p_service:m.service,p_label:m.label||r.label||"",p_url:m.url||r.url||"",p_login:r.login||m.login_id||"",p_password:setPw?r.password:"",p_keep_pw:!setPw,p_note:m.note||r.note||"",p_audience:m.audience,p_branches:m.branches||[]}
+                :{p_id:null,p_service:r.service,p_label:r.label||"",p_url:r.url||"",p_login:r.login||"",p_password:r.password||"",p_keep_pw:false,p_note:r.note||"",p_audience:au,p_branches:[]};
+        var q=await SB.rpc("save_company_account",a);
+        if(q.error)fail.push(r.service+(r.label?" "+r.label:"")+": "+errMsg(q.error));else{if(m)okN++;else{addN++;await accLoad();}}
+      }
+      rows=[];await accLoad();accRender();
+      if(fail.length){res.textContent="";uiAlert("기존 계정 "+okN+"건 채움, 새로 추가 "+addN+"건.\n\n저장하지 못한 "+fail.length+"건:\n"+fail.join("\n"));go.disabled=false;}
+      else{ov.remove();toast("기존 계정 "+okN+"건을 채우고 "+addN+"건을 새로 추가했어요.",5000);}
+    });
+  }
+  function take(t){
+    var r=accpParse(t);if(!r.length)return;
+    if(r.length===1&&r[0].length===1){uiAlert("칸이 하나만 붙여넣어졌어요. 시트에서 여러 칸을 드래그해 복사한 뒤 다시 붙여넣어 주세요.");return;}
+    rows=r;var g=rows[0].map(accpGuess);hasHead=g.filter(Boolean).length>=2;
+    var n=Math.max.apply(null,rows.map(function(x){return x.length;}));map=[];for(var i=0;i<n;i++){var f=hasHead?(g[i]||""):"";map.push(f&&map.indexOf(f)===-1?f:"");}
+    ta.value="";ta.style.display="none";draw();
+  }
+  ta.addEventListener("paste",function(e){var t=(e.clipboardData||window.clipboardData).getData("text");e.preventDefault();take(t);});
+  setTimeout(function(){ta.focus();},50);
+}
+var _accOpen73=accOpen;
+accOpen=async function(){
+  var x=await _accOpen73.apply(this,arguments);
+  try{var nb=document.querySelector(".accdlg #accNew");if(nb&&SESS&&SESS.hq&&!document.querySelector(".accdlg #accPasteBtn")){var b=document.createElement("button");b.className="tbo";b.id="accPasteBtn";b.type="button";b.textContent="📋 시트에서 붙여넣기";nb.parentNode.insertBefore(b,nb);b.addEventListener("click",accPaste);}}catch(e){}
+  return x;
+};
+(function(){var st=document.createElement("style");st.textContent=".accpdlg .md{max-width:820px;width:94vw}.accpta{width:100%;box-sizing:border-box;padding:10px;border:1.5px dashed #115A2F;border-radius:10px;font-family:inherit;font-size:13px;background:#f6faf7;margin-top:8px}.accpmap{margin-top:14px;font-size:13px}.accpmap .tbl{margin-top:6px;font-size:12.5px}.accpmap th select{font-size:12px;padding:3px 4px;max-width:140px}.accpopt{display:flex;flex-direction:column;gap:6px;margin:10px 0;font-size:13px}.accpopt input{width:auto!important;margin:0 5px 0 0}.accpopt select{width:auto;display:inline-block;margin-left:6px;padding:3px 6px}.accpres{margin-top:6px;font-size:12.5px}";document.head.appendChild(st);})();
 </script>
 </body></html>
