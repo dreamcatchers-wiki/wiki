@@ -8293,5 +8293,64 @@ facRender=function(){
    +".fachq{margin-top:12px;border:1px solid #cfe0d6;background:#f6faf7;border-radius:10px;padding:10px 12px;font-size:13.5px}.fachqr{margin-top:6px;line-height:1.6}.fachqf{margin-top:10px;border-top:1px dashed #c9d8ce;padding-top:10px}.fachqw{display:flex;gap:6px 14px;flex-wrap:wrap;margin-bottom:6px}.fachqw label{display:inline-flex;align-items:center;gap:5px;font-size:13.5px;cursor:pointer}.fachqw input{width:auto!important;margin:0}.fachqf textarea{width:100%;box-sizing:border-box;padding:7px 9px;border:.5px solid rgba(0,0,0,.2);border-radius:8px;font-family:inherit;font-size:13px;background:#fff;margin-bottom:6px}";
   document.head.appendChild(st);
 })();
+
+/* ══ v70: 대표 업무보고 — '새 보고 N'을 누르면 확인 안 한 보고 N건을 날짜 구분 없이 한 화면에 모아 보여주고, 확인하면 화면에서 사라짐 ══ */
+var _drLoadAll70=drLoadAll;
+async function drInbox(){
+  var card=el("drAllCard");if(!card)return;
+  if(DR.inboxBusy){DR.inboxAgain=1;return;}
+  DR.inboxBusy=1;
+  try{
+    var from=drShift(drToday(),-14);
+    var q=await SB.from("daily_reports").select("id,report_date,login_id").is("read_at",null).gte("report_date",from).order("report_date",{ascending:false}).limit(300);
+    var ds=[];((q&&q.data)||[]).forEach(function(r){var d=String(r.report_date).slice(0,10);if(ds.indexOf(d)<0)ds.push(d);});
+    var hold=document.createElement("div"),all=[],ids=[];
+    if(ds.length)card.style.opacity=".35";
+    for(var i=0;i<ds.length;i++){
+      DR.view=ds[i];DR.onlyUnread=true;DR.onlyAsk=false;
+      await _drLoadAll70();
+      var cs=[].filter.call(card.querySelectorAll(".drcard"),function(c){return c.style.display!=="none";});
+      if(!cs.length)continue;
+      var h=document.createElement("div");h.className="drinbd";h.textContent=drLabel(ds[i])+" · "+cs.length+"건";hold.appendChild(h);
+      cs.forEach(function(c){hold.appendChild(c);ids.push(+c.getAttribute("data-id"));});
+      all=all.concat(DR.all||[]);
+    }
+    DR.view=drToday();DR.onlyUnread=false;
+    if(!ids.length){
+      DR.inbox=false;card.style.opacity="";
+      await _drLoadAll70();
+      if(DR.inboxWas){DR.inboxWas=0;toast("확인 안 한 보고가 없어요. 오늘 보고를 보여 드려요.");}
+      drInboxBtn();
+      return;
+    }
+    DR.all=all;DR.inboxWas=1;
+    card.innerHTML="<div class='asect' style='display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'><span>📬 확인 안 한 업무보고 <b>"+ids.length+"건</b> <span class='mut'>최근 2주 · 확인하면 이 화면에서 사라져요</span></span>"
+      +"<span class='tlnav'><button class='tbo' id='drInbAll'>✔ "+ids.length+"건 모두 확인</button><button class='tbo' id='drInbDay'>📅 날짜별로 보기</button></span></div>";
+    card.appendChild(hold);card.style.opacity="";
+    el("drInbDay").addEventListener("click",function(){DR.inbox=false;DR.view=drToday();drLoadAll();});
+    el("drInbAll").addEventListener("click",async function(){
+      var ok=await uiDialog({msg:"확인 안 한 보고 "+ids.length+"건을 모두 ‘확인함’으로 표시할까요?",ok:"모두 확인",cancel:"취소"});if(!ok)return;
+      this.disabled=true;for(var k=0;k<ids.length;k++){await SB.rpc("reply_daily_report",{p_id:ids[k],p_reply:null});}
+      toast(ids.length+"건을 확인으로 표시했어요.");drLoadAll();
+    });
+  }catch(e){card.style.opacity="";DR.inbox=false;try{await _drLoadAll70();}catch(e2){}}
+  finally{DR.inboxBusy=0;if(DR.inboxAgain){DR.inboxAgain=0;if(DR.inbox)drInbox();}}
+}
+function drInboxBtn(){
+  var card=el("drAllCard"),nav=card&&card.querySelector(".tlnav");
+  if(!nav||el("drInbGo"))return;
+  var b=document.createElement("button");b.className="tbo";b.id="drInbGo";b.textContent="📬 안 읽은 보고 모아보기";
+  nav.insertBefore(b,nav.firstChild);
+  b.addEventListener("click",function(){DR.inbox=true;DR.inboxWas=1;drLoadAll();});
+}
+drLoadAll=async function(){
+  if(DR.ceo&&DR.inbox)return drInbox();
+  var x=await _drLoadAll70.apply(this,arguments);
+  try{if(DR.ceo)drInboxBtn();}catch(e){}
+  return x;
+};
+var _rDaily70=rDaily;
+rDaily=async function(){DR.inbox=true;DR.inboxWas=0;return _rDaily70.apply(this,arguments);};
+(function(){var st=document.createElement("style");st.textContent=".drinbd{font-weight:700;font-size:14px;margin:16px 0 6px;padding:6px 10px;background:#e6efe9;color:#0b4e22;border-radius:8px}";document.head.appendChild(st);})();
 </script>
 </body></html>
