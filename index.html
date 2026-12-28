@@ -8352,5 +8352,38 @@ drLoadAll=async function(){
 var _rDaily70=rDaily;
 rDaily=async function(){DR.inbox=true;DR.inboxWas=0;return _rDaily70.apply(this,arguments);};
 (function(){var st=document.createElement("style");st.textContent=".drinbd{font-weight:700;font-size:14px;margin:16px 0 6px;padding:6px 10px;background:#e6efe9;color:#0b4e22;border-radius:8px}";document.head.appendChild(st);})();
+
+/* ══ v71: 지점별 정보 — 항목 저장 대상을 '수정 창을 연 순간의 지점·항목'으로 고정(화면의 지점이 바뀌어도 다른 지점에 저장되지 않게) + 창 제목에 지점 이름 표시 ══ */
+var BM_T=null;
+var _om71=om;
+om=function(id){
+  if(id==="bmd"){
+    try{
+      var b=APP.branches[BBI];
+      BM_T=b?{name:b.name,ii:BII,title:(BII!=null&&b.items[BII])?b.items[BII].title:null}:null;
+      var t=el("bmdt");if(t&&b)t.textContent=(BII!=null?"항목 수정":"항목 추가")+" — "+b.name;
+    }catch(e){BM_T=null;}
+  }
+  return _om71.apply(this,arguments);
+};
+(function(){
+  var md=el("bmd");if(!md)return;
+  md.addEventListener("click",function(e){
+    var sb=e.target&&e.target.closest?e.target.closest("#bmsave"):null;if(!sb)return;
+    var t=BM_T;if(!t)return;
+    var stop=function(msg){e.stopImmediatePropagation();e.preventDefault();uiAlert(msg);};
+    var bi=(APP.branches||[]).findIndex(function(b){return b.name===t.name;});
+    if(bi<0||!canEditBranchIdx(bi)){stop("‘"+t.name+"’ 지점에 저장할 수 없어요. 적은 내용을 복사해 두고, 창을 닫은 뒤 다시 열어 주세요. (다른 지점에는 저장하지 않았어요)");return;}
+    var ii=null;
+    if(t.ii!=null){
+      var its=APP.branches[bi].items||[];
+      ii=(its[t.ii]&&its[t.ii].title===t.title)?t.ii:its.findIndex(function(x){return x.title===t.title;});
+      if(ii<0){stop("수정하려던 항목 ‘"+t.title+"’을(를) 찾을 수 없어요. 다른 사람이 먼저 바꿨을 수 있어요. 적은 내용을 복사해 두고, 창을 닫은 뒤 다시 열어 주세요.");return;}
+    }
+    if(bi!==BBI||ii!==BII){try{logEv("branch_save_fix",t.name+" "+BBI+">"+bi);}catch(x){}}
+    BBI=bi;BII=ii;
+    if(el("bmtit").value.trim()&&el("bmcon").value.trim()){BM_T=null;setTimeout(function(){toast("‘"+t.name+"’에 저장했어요.");},50);}
+  },true);
+})();
 </script>
 </body></html>
