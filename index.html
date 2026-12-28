@@ -7210,7 +7210,7 @@ function facForm(x){
    +"<div class='fd'><label>위치 <span class='mut'>어디에 있는 시설인지</span></label><input class='f-loc' maxlength='80' placeholder='예: 9층 라운지 오른쪽 벽, 독립실 7호' value='"+esc(x&&x.location||"")+"'></div>"
    +"<div class='fd'><label>무엇이 고장났나요 <b class='req'>필수</b></label><input class='f-title' maxlength='120' placeholder='예: 로고 앞 일자 조명 깜빡임' value='"+esc(x&&x.title||"")+"'></div>"
    +"<div class='fd'><label>증상·상황 <span class='mut'>언제부터, 어떤 증상인지</span></label><textarea class='f-detail' rows='4' placeholder='예: 12/17 오후부터 깜빡임. 스위치를 껐다 켜도 같음.'>"+esc(x&&x.detail||"")+"</textarea></div>"
-   +"<div class='fd'><label>긴급도</label><div class='facurg'>"+["긴급","보통","낮음"].map(function(u){return "<label><input type='radio' name='facurg' value='"+u+"'"+((x?x.urgency:"보통")===u?" checked":"")+"> "+u+(u==="긴급"?" <span class='mut'>고객 이용 불가·안전 문제</span>":"")+"</label>";}).join("")+"</div></div>"
+   +"<div class='fd'><label>긴급도</label><div class='facurg'>"+["긴급","보통","낮음"].map(function(u){return "<label><input type='radio' name='facurg' value='"+u+"'"+((x?x.urgency:"보통")===u?" checked":"")+"> "+u+(u==="긴급"?" <span class='mut'>에어컨·전기 고장, 고객 이용 불가, 안전 문제</span>":"")+"</label>";}).join("")+"</div></div>"
    +"<div class='fd'><label>고장 사진·영상</label><div class='f-ph'></div></div>"
    +(x?"":"<div class='facact0'><div class='faccostt'>🧰 조치 상황 <span class='mut' style='font-weight:400;font-size:12px'>본사 보고용이 아니라, 내가 어떻게 조치했는지 남기는 기록이에요</span></div>"
      +"<div class='fd'><div class='facurg'><label><input type='radio' name='facst0' value='접수'> 아직 조치 전</label><label><input type='radio' name='facst0' value='처리중' checked> 조치 중</label><label><input type='radio' name='facst0' value='완료'> 이미 해결함</label></div></div>"
@@ -7525,10 +7525,10 @@ rDaily=async function(){DR.onlyUnread=false;return _rDaily57.apply(this,argument
 (function(){var st=document.createElement("style");st.textContent=".drunf{background:#eef3fb;border-radius:9px;padding:9px 12px;font-size:13px;line-height:1.7;margin:8px 0;color:#274b78}.drunf a{color:#1d4f86;font-weight:600;text-decoration:underline}";document.head.appendChild(st);})();
 
 /* ══ v58: 시설 고장 '긴급' 선택 시 — 본사 팀장에게 전화로도 알리라는 안내를 크게 표시 ══ */
-var FAC_URGENT_LOGIN="khr";
+var FAC_URGENT_LOGIN="kys";
 function facUrgentWho(){
   var p=((typeof WH!=="undefined"&&WH&&WH.list)||[]).filter(function(z){return z.login_id===FAC_URGENT_LOGIN;})[0];
-  return {name:p?(p.name+" "+(p.title||"팀장")):"본사 상생운영팀 팀장",phone:p&&p.phone?String(p.phone):""};
+  return {name:p?(p.name+" "+(p.title||"팀장")):"김영석 팀장",phone:p&&p.phone?String(p.phone):""};
 }
 var _facForm58=facForm;
 facForm=function(x){
@@ -7538,7 +7538,7 @@ facForm=function(x){
   var box=document.createElement("div");box.className="facurgbox";box.style.display="none";urg.parentNode.appendChild(box);
   function draw(){
     var w=facUrgentWho(),tel=w.phone.replace(/[^0-9+]/g,"");
-    box.innerHTML="<div class='facurgt'>📞 긴급 건은 지금 바로 전화로도 알려 주세요</div><div>기록만 남기면 늦게 볼 수 있어요. <b>본사 "+esc(w.name)+"</b>에게 전화로 먼저 보고한 뒤 이 기록을 저장해 주세요.</div>"
+    box.innerHTML="<div class='facurgt'>📞 긴급 건은 운영위키 답변을 기다리지 말고 바로 전화하세요</div><div>에어컨 고장·전기 고장처럼 급한 건은 기록만 남기면 늦게 볼 수 있어요. <b>본사 "+esc(w.name)+"</b>에게 전화로 먼저 보고한 뒤 이 기록을 저장해 주세요.</div>"
       +(tel?"<a class='facurgcall' href='tel:"+esc(tel)+"'>📞 "+esc(w.name)+" "+esc(w.phone)+"</a>":"<button type='button' class='tbo facurgcall'>📞 비상연락망에서 번호 보기</button>");
     var b=box.querySelector("button.facurgcall");if(b)b.addEventListener("click",function(){if(typeof whContacts==="function")whContacts();});
   }
@@ -8214,6 +8214,83 @@ ideaExport=function(){
    +".ideaj{border-top:1px solid #e3ebe6;padding:9px 0 4px}.ideajt{font-size:13px;font-weight:700}.ideajt .mut{font-weight:400;font-size:12px}.ideajr{display:flex;gap:6px 14px;flex-wrap:wrap;margin:6px 0}.ideajr label{display:inline-flex;align-items:center;gap:5px;font-size:13.5px;cursor:pointer}.ideajr input{width:auto!important;margin:0}.ideaj select{margin-top:6px}.ideaj.off{opacity:.45}"
    +".idearkgap{text-align:center;color:#8a938d;font-size:12px;line-height:1}.idearkc{min-width:190px}.ideadl{font-size:11.5px;font-weight:700;background:#fbefd9;color:#8a5a12;border-radius:10px;padding:2px 8px;margin-left:4px;white-space:nowrap}.ideamypt small{font-size:11px;opacity:.75}.ideahome{border:1px solid #cfe0d6}.ideaopt{font-size:11.5px;font-weight:700;margin-left:3px}.ideaopt.req{color:#b3261e}.ideaopt.mut{font-weight:400}.idearule{font-weight:500!important;font-size:13px!important}"
    +"@media(max-width:600px){.idearkc{min-width:0}.idearkc small{display:block}}";
+  document.head.appendChild(st);
+})();
+
+
+/* ══ v69: 시설 고장 — 매니저는 등록만, 누가 처리할지는 본사(김영석 팀장)가 정해 답변. 긴급 건은 김영석 팀장 전화. 낮음은 알림톡 없이 목록에만 ══ */
+function facHqL(x){return x.hq_who==="본사"?"본사가 처리":x.hq_who==="대표"?"대표 직접 처리":x.hq_who==="매니저"?"매니저가 처리":"본사 확인 전";}
+function facHqC(x){return x.hq_who==="본사"?"p":x.hq_who==="대표"?"c":x.hq_who==="매니저"?"m":"w";}
+function facHqWait(x){return x.status!=="완료"&&!x.hq_who;}
+function facRpcHook(){
+  if(!SB||SB.__fac69)return;SB.__fac69=1;var orig=SB.rpc.bind(SB);
+  SB.rpc=function(n,a){
+    var p=orig(n,a);if(n!=="save_facility_issue"||!FAC.pend)return p;
+    FAC.pend=null;
+    return Promise.resolve(p).then(async function(r){if(!r.error&&r.data){try{await api("notify",{event:"facility_request",id:r.data});}catch(e){}}return r;});
+  };
+}
+var _facForm69=facForm;
+facForm=function(x){
+  facRpcHook();FAC.pend=null;
+  _facForm69.apply(this,arguments);
+  var all=document.querySelectorAll(".facdlg"),ov=all[all.length-1];if(!ov)return;
+  var urg=ov.querySelector(".facurg");
+  if(urg&&!x){var n=document.createElement("div");n.className="mut fachqnote";n.innerHTML="등록하면 본사 <b>김영석 팀장</b>이 확인하고, 본사가 처리할지 매니저가 처리할지 정해서 답변해요. <b>긴급</b>만 알림톡이 바로 가고, 보통·낮음은 목록에만 떠요.";urg.parentNode.insertBefore(n,urg.nextSibling);}
+  var at=ov.querySelector(".facact0 .faccostt .mut");if(at)at.textContent="지금까지 내가 조치한 내용을 남겨요. 직접 해결했으면 ‘이미 해결함’을 고르세요 — 본사 답변 없이 기록만 남아요.";
+  if(!x)ov.querySelector(".bsave").addEventListener("click",function(){
+    var u=(ov.querySelector("input[name=facurg]:checked")||{}).value||"보통",s0=(ov.querySelector("input[name=facst0]:checked")||{}).value||"처리중";
+    FAC.pend=(u==="긴급"&&s0!=="완료")?1:null;
+  },true);
+};
+var _facFiltered69=facFiltered;
+facFiltered=function(){
+  var a=_facFiltered69.apply(this,arguments),r=FAC.f.req||"";
+  if(r==="wait")a=a.filter(facHqWait);
+  else if(r==="hq")a=a.filter(function(x){return x.hq_who==="본사";});
+  else if(r==="ceo")a=a.filter(function(x){return x.hq_who==="대표";});
+  else if(r==="mgr")a=a.filter(function(x){return x.hq_who==="매니저";});
+  return a;
+};
+var _facRender69=facRender;
+facRender=function(){
+  if(!el("FACP"))return;
+  var fs=el("facFSt");
+  if(fs&&!el("facFReq")){var s=document.createElement("select");s.id="facFReq";s.innerHTML="<option value=''>본사 답변 전체</option><option value='wait'>본사 확인 전</option><option value='hq'>본사가 처리</option><option value='ceo'>대표 직접 처리</option><option value='mgr'>매니저가 처리</option>";fs.parentNode.insertBefore(s,fs.nextSibling);s.addEventListener("change",function(){FAC.f.req=this.value;if(this.value==="wait")FAC.f.status="open";facRender();});}
+  _facRender69.apply(this,arguments);
+  if(el("facFReq"))el("facFReq").value=FAC.f.req||"";
+  var hq=!!(SESS&&SESS.hq),mine=(SESS&&SESS.branches)||[];
+  var w0=FAC.list.filter(function(x){return facHqWait(x)&&(hq||x.user_id===SESS.uid||mine.indexOf(x.branch)>-1);}).length;
+  var sum=el("facSum");
+  if(sum&&w0){var p=document.createElement("span");p.className="pill facreqw";p.style.cursor="pointer";p.innerHTML="🏢 본사 확인 전 "+w0;p.addEventListener("click",function(){FAC.f.req="wait";FAC.f.status="open";facRender();});sum.insertBefore(p,sum.firstChild);sum.insertBefore(document.createTextNode(" "),p.nextSibling);}
+  var c0=FAC.list.filter(function(x){return x.status!=="완료"&&x.hq_who==="대표";}).length;
+  if(sum&&c0&&(hq||SESS.id==="jsw")){var pc=document.createElement("span");pc.className="pill facreqp c";pc.style.cursor="pointer";pc.innerHTML="👤 대표 직접 처리 "+c0;pc.addEventListener("click",function(){FAC.f.req="ceo";FAC.f.status="open";facRender();});sum.insertBefore(pc,sum.firstChild);sum.insertBefore(document.createTextNode(" "),pc.nextSibling);}
+  document.querySelectorAll("#facList .faccard").forEach(function(c){
+    var id=+c.getAttribute("data-id"),x=FAC.list.filter(function(z){return z.id===id;})[0];if(!x)return;
+    var done=x.status==="완료",hd=c.querySelector(".fachd"),tt=hd&&hd.querySelector(".factt");
+    if(tt&&(!done||x.hq_who)){var pl=document.createElement("span");pl.className="pill facreqp "+facHqC(x);pl.textContent=facHqL(x);hd.insertBefore(pl,tt);}
+    var body=c.querySelector(".facbody"),act=body&&body.querySelector(".facact");if(!body)return;
+    if(done&&!x.hq_who&&!x.hq_reply&&!hq)return;
+    var h="<div class='fachq'><b>🏢 본사 답변 <span class='mut' style='font-weight:400'>담당: 김영석 팀장</span></b>"
+     +(x.hq_who||x.hq_reply?"<div class='fachqr'>"+(x.hq_who?"<span class='pill facreqp "+facHqC(x)+"'>"+facHqL(x)+"</span> ":"")+esc(x.hq_reply||"").replace(/\n/g,"<br>")+"<div class='mut' style='font-size:11.5px;margin-top:4px'>"+esc(x.hq_reply_by||"")+" · "+facDate(x.hq_reply_at)+"</div></div>"
+       :"<div class='mut' style='font-size:12.5px;margin-top:4px'>"+(done?"본사 답변 없이 해결된 건이에요.":"아직 본사 답변이 없어요. 본사 답변을 기다리지 않고 직접 해결했다면 아래 ‘해결 완료 처리’를 눌러 주세요."+(x.urgency==="긴급"?" <b style='color:#b3261e'>긴급 건은 기다리지 말고 김영석 팀장에게 전화해 주세요.</b>":""))+"</div>")
+     +(hq?"<div class='fachqf'><div class='fachqw'><label><input type='radio' name='hqw_"+x.id+"' value=''"+(!x.hq_who?" checked":"")+"> 아직 안 정함</label><label><input type='radio' name='hqw_"+x.id+"' value='본사'"+(x.hq_who==="본사"?" checked":"")+"> 본사가 처리</label><label><input type='radio' name='hqw_"+x.id+"' value='대표'"+(x.hq_who==="대표"?" checked":"")+"> 대표 직접 처리</label><label><input type='radio' name='hqw_"+x.id+"' value='매니저'"+(x.hq_who==="매니저"?" checked":"")+"> 매니저가 처리</label></div><textarea class='hq-re' rows='2' placeholder='답변 — 본사·대표가 처리하면 누가·언제·어떻게, 매니저가 처리하면 어디에 연락해서 어떻게 하면 되는지. 매니저에게 보여요.'>"+esc(x.hq_reply||"")+"</textarea><button class='tbm' type='button' data-h='reply'>본사 답변 저장</button></div>":"")
+     +"</div>";
+    var d=document.createElement("div");d.innerHTML=h;while(d.firstChild){if(act)body.insertBefore(d.firstChild,act);else body.appendChild(d.firstChild);}
+    var br=body.querySelector("[data-h=reply]");
+    if(br)br.addEventListener("click",async function(){
+      var who=(body.querySelector("input[name=hqw_"+x.id+"]:checked")||{}).value||"",re=body.querySelector(".hq-re").value.trim();
+      if(who&&!re){uiAlert("답변을 적어 주세요. 매니저에게 보여요.");return;}
+      br.disabled=true;var r=await SB.rpc("reply_facility_request",{p_id:x.id,p_who:who||null,p_reply:re});br.disabled=false;
+      if(r.error){uiAlert(String(r.error.message||"").indexOf("NEED_REPLY")>-1?"답변을 적어 주세요.":errMsg(r.error));return;}
+      toast("본사 답변을 저장했어요.");FAC.open[x.id]=1;facLoad();
+    });
+  });
+};
+(function(){
+  var st=document.createElement("style");
+  st.textContent=".facreqp{font-weight:700}.facreqp.w{background:#fde7e4;color:#a3271e}.facreqp.p{background:#e3eefb;color:#1f5c9c}.facreqp.c{background:#f3e8fb;color:#6a2c91}.facreqp.m{background:#e6efe9;color:#2b5a40}.facreqw{background:#fde7e4;color:#a3271e;font-weight:700}.fachqnote{font-size:12px;line-height:1.55;margin-top:6px}"
+   +".fachq{margin-top:12px;border:1px solid #cfe0d6;background:#f6faf7;border-radius:10px;padding:10px 12px;font-size:13.5px}.fachqr{margin-top:6px;line-height:1.6}.fachqf{margin-top:10px;border-top:1px dashed #c9d8ce;padding-top:10px}.fachqw{display:flex;gap:6px 14px;flex-wrap:wrap;margin-bottom:6px}.fachqw label{display:inline-flex;align-items:center;gap:5px;font-size:13.5px;cursor:pointer}.fachqw input{width:auto!important;margin:0}.fachqf textarea{width:100%;box-sizing:border-box;padding:7px 9px;border:.5px solid rgba(0,0,0,.2);border-radius:8px;font-family:inherit;font-size:13px;background:#fff;margin-bottom:6px}";
   document.head.appendChild(st);
 })();
 </script>
