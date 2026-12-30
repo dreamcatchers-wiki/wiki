@@ -7735,7 +7735,7 @@ openMoreMenu=function(){
 var IDEA={list:[],loaded:false,mine:false,st:"",q:"",month:"",edit:null};
 var IDEA_FREQ=["매일","주 2~3회","매주","월 2~3회","매월","분기·가끔"];
 var IDEA_PER_MONTH={"매일":22,"주 2~3회":10,"매주":4.3,"월 2~3회":2.5,"매월":1,"분기·가끔":0.33};
-function ideaOk(){return !!(SESS&&SESS.id==="jsw");} /* 대표 확인 전까지 jsw만 */
+function ideaOk(){return !!SESS;} /* 대표 확인 전까지 jsw만 */
 function ideaCeo(){return !!(SESS&&SESS.role==="admin"&&String(SESS.title||"").indexOf("대표")>-1);}
 function ideaYM(iso){return new Date(new Date(iso).getTime()+9*3600*1000).toISOString().slice(0,7);}
 function ideaQ(ym){var y=ym.slice(0,4),m=+ym.slice(5,7);return y+"-Q"+(Math.floor((m-1)/3)+1);}
