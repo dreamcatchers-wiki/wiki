@@ -8704,5 +8704,26 @@ kbImport=async function(file){
   Array.prototype.forEach.call(box.querySelectorAll("div"),function(d){if(d.children.length===0&&/스캔한 PDF/.test(d.textContent))d.textContent="PDF, 워드(.docx), 한글(.hwpx, .hwp), 엑셀(.xlsx), 파워포인트(.pptx) 파일의 글자를 뽑아 위 내용 칸에 채우고, 원본 파일도 함께 보관합니다. 스캔한 PDF와 그림으로 된 슬라이드는 글자를 읽을 수 없어요.";});
   Array.prototype.forEach.call(document.querySelectorAll("#kbm label, #kbm div"),function(d){if(d.children.length===0&&/파일에서 불러오기/.test(d.textContent))d.textContent="파일에서 불러오기 (PDF · 워드 · 한글 · 엑셀 · 파워포인트)";});
 })();
+
+/* ══ v76: 시설 고장 빨간 숫자 — 해결 전 전체가 아니라 '본사 답변이 아직 없는 건'만 셈(본사 답변이 달린 건은 숫자에서 빠짐). 매니저는 자기 지점·자기가 올린 건만 ══ */
+var _updateBadges76=updateBadges;
+updateBadges=async function(){
+  var x=await _updateBadges76.apply(this,arguments);
+  try{
+    var t=el("tfac");
+    if(t&&facTabOk()){
+      var list=null;
+      if(FAC.loaded)list=FAC.list;
+      else{var r=await SB.from("facility_issues").select("id,branch,user_id,status,hq_who").neq("status","완료");if(!r.error)list=r.data||[];}
+      if(list){
+        var hq=!!(SESS&&SESS.hq),mine=(SESS&&SESS.branches)||[];
+        var n=list.filter(function(i){return facHqWait(i)&&(hq||i.user_id===SESS.uid||mine.indexOf(i.branch)>-1);}).length;
+        t.innerHTML="🛠 시설 고장"+(n?" <span class='tbadge'>"+n+"</span>":"");
+        if(typeof tabsLayout==="function")tabsLayout();
+      }
+    }
+  }catch(e){}
+  return x;
+};
 </script>
 </body></html>
