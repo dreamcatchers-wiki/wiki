@@ -9016,7 +9016,7 @@ function libRender(k,keepFocus){
   grid.querySelectorAll(".libdel").forEach(function(b){b.addEventListener("click",async function(e){
     e.stopPropagation();var f=at(this);
     if(!(await uiDialog({msg:"「"+f.name+"」을(를) 삭제할까요?",ok:"삭제",cancel:"취소"})))return;
-    LIB_BUSY++;try{if(f.type==="storage"){var r=await SB.storage.from(BUCKET).remove([f.path]);if(r.error){uiAlert("파일 삭제 실패: "+r.error.message);return;}}}finally{LIB_BUSY--;}
+    LIB_BUSY++;try{if(f.type==="storage"){var r=await SB.storage.from(BUCKET).remove(f.pv?[f.path,f.pv]:[f.path]);if(r.error){uiAlert("파일 삭제 실패: "+r.error.message);return;}}}finally{LIB_BUSY--;}
     libDrop(k,f);sv();libRender(k);
   });});
   try{showUsage();}catch(e){}
@@ -9072,7 +9072,7 @@ async function libPreview(f,k){
     var text=function(t,note){body.innerHTML="<div class='libpvdoc'>"+(note?"<div class='libpvnote'></div>":"")+"<pre></pre></div>";if(note)body.querySelector(".libpvnote").textContent=note;body.querySelector("pre").textContent=t&&String(t).trim()?t:"(글자가 없는 파일이에요)";};
     var NOTE="글자만 뽑아서 보여 드려요. 표 모양·디자인·그림은 다운로드해서 확인해 주세요.";
     if(/^(png|jpe?g|gif|webp|bmp|svg)$/.test(ext)){
-      body.innerHTML="<img class='libpvi' alt=''>";var im=body.firstChild;im.onerror=function(){msg("이미지를 불러오지 못했어요. 다운로드해서 확인해 주세요.");};im.src=url;
+      var pu=url,note="";if(f.pv){var sp=await SB.storage.from(BUCKET).createSignedUrl(f.pv,600);if(!sp.error){pu=sp.data.signedUrl;note="화면용으로 줄인 미리보기 · 원본은 다운로드";}}else if(k&&isHQ()&&f.size>LIB_PV_MIN&&libIsImg(f.name)){var ob=new Blob([await buf()]);pu=URL.createObjectURL(ob);urls.push(pu);libMakePv(k,f,ob);}body.innerHTML="<img class='libpvi' alt=''>";var im=body.firstChild;im.onerror=function(){msg("이미지를 불러오지 못했어요. 다운로드해서 확인해 주세요.");};im.src=pu;if(note)ov.querySelector(".libpvs").textContent=(f.size?fmtSz(f.size)+" · ":"")+note;
     }else if(ext==="pdf"){
       var b=new Blob([await buf()],{type:"application/pdf"}),u=URL.createObjectURL(b);urls.push(u);
       body.innerHTML="<iframe class='libpvf'></iframe>";body.firstChild.src=u;
@@ -9166,6 +9166,72 @@ loadAll=async function(){
     return Object.keys(SNAP).sort().map(function(k){return k+"@"+SNAP[k].version;}).join("|");
   }
   return x;
+};
+
+/* ══ v83: 데이터 전송량 줄이기 ══
+   ① 자동 새로고침: 전체 내용을 매번 받지 않고, 먼저 '버전 번호'만 확인해서 바뀐 게 있을 때만 전체를 받음
+   ② 자료실 큰 이미지: 원본은 그대로 두고 화면용 작은 미리보기(JPG)를 따로 만들어 미리보기에 사용 (다운로드는 원본) */
+refreshIfIdle=async function(force){
+  if(!SESS||!SB||PENDING>0||EM)return;
+  if(document.querySelector(".ov.on"))return;
+  if(!force&&Date.now()-LASTLOAD<30000)return;
+  var before=Object.keys(SNAP).sort().map(function(k){return k+"@"+SNAP[k].version;}).join("|");
+  try{
+    var g=LIB_GEN,r=await SB.from("sections").select("key,version");
+    if(r.error)throw r.error;
+    var now=(r.data||[]).map(function(x){return x.key+"@"+x.version;}).sort().join("|");
+    if(now===before||PENDING>0||LIB_BUSY>0||LIB_GEN!==g){if(now===before)LASTLOAD=Date.now();}
+    else{
+      var after=await loadAll();
+      if(after!==before&&TAB!=="chat"&&TAB!=="adm"&&TAB!=="rep"&&TAB!=="leave")goTab(TAB);
+    }
+  }catch(e){}
+  try{updateBadges();}catch(e){}
+};
+var LIB_PV_MIN=1.5*1048576,LIB_PV_SIDE=1800;
+function libIsImg(n){return /\.(png|jpe?g|webp|bmp)$/i.test(String(n||""));}
+function libShrink(blob){
+  return new Promise(function(res){
+    var u=URL.createObjectURL(blob),img=new Image();
+    img.onload=function(){
+      try{
+        var s=Math.min(1,LIB_PV_SIDE/Math.max(img.naturalWidth,img.naturalHeight)),w=Math.max(1,Math.round(img.naturalWidth*s)),h=Math.max(1,Math.round(img.naturalHeight*s));
+        var cv=document.createElement("canvas");cv.width=w;cv.height=h;var cx=cv.getContext("2d");
+        cx.fillStyle="#fff";cx.fillRect(0,0,w,h);cx.drawImage(img,0,0,w,h);
+        cv.toBlob(function(b){URL.revokeObjectURL(u);res(b||null);},"image/jpeg",0.82);
+      }catch(e){URL.revokeObjectURL(u);res(null);}
+    };
+    img.onerror=function(){URL.revokeObjectURL(u);res(null);};
+    img.src=u;
+  });
+}
+async function libMakePv(k,f,blob){
+  try{
+    if(!isHQ()||!f||f.pv||f.type!=="storage"||!libIsImg(f.name)||!(f.size>LIB_PV_MIN))return false;
+    var small=await libShrink(blob);if(!small||small.size>=f.size*0.7)return false;
+    var path=String(f.path).replace(/\.[^.\/]*$/,"")+"_pv.jpg";
+    LIB_BUSY++;
+    try{
+      var up=await SB.storage.from(BUCKET).upload(path,small,{contentType:"image/jpeg",upsert:false});
+      if(up.error)return false;
+    }finally{LIB_BUSY--;}
+    var L=libList(k),key=libKey(f),t=null;
+    for(var i=0;i<L.length;i++){if(L[i]===f||(libKey(L[i])===key&&(L[i].updatedAt||"")===(f.updatedAt||""))){t=L[i];break;}}
+    if(!t)return false;
+    t.pv=path;t.pvSize=small.size;sv();return true;
+  }catch(e){return false;}
+}
+var _uploadFiles83=uploadFiles;
+uploadFiles=async function(isHQf,fl){
+  var k=isHQf?"hqfiles":"files",src=Array.from(fl||[]),before=libKeys(k);
+  await _uploadFiles83.apply(this,arguments);
+  try{
+    var fresh=libList(k).filter(function(f){return !before[libKey(f)]&&f.type==="storage"&&!f.pv&&libIsImg(f.name)&&f.size>LIB_PV_MIN;});
+    for(var i=0;i<fresh.length;i++){
+      var f=fresh[i],file=src.filter(function(x){return x.name===f.name&&x.size===f.size;})[0];
+      if(file)await libMakePv(k,f,file);
+    }
+  }catch(e){}
 };
 </script>
 </body></html>
