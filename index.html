@@ -9009,15 +9009,15 @@ function libRender(k,keepFocus){
   grid.querySelectorAll(".libfd").forEach(function(d){d.addEventListener("click",function(){st.cur=this.getAttribute("data-p");st.q="";libRender(k);});});
   grid.querySelectorAll(".libfren").forEach(function(b){b.addEventListener("click",function(e){e.stopPropagation();libRenameFolder(k,this.getAttribute("data-p"));});});
   grid.querySelectorAll(".libfdel").forEach(function(b){b.addEventListener("click",function(e){e.stopPropagation();libDeleteFolder(k,this.getAttribute("data-p"));});});
-  grid.querySelectorAll(".libfile").forEach(function(d){d.addEventListener("dblclick",function(e){if(e.target.closest("button,a"))return;libPreview(at(this));});});
-  grid.querySelectorAll(".libpvb").forEach(function(b){b.addEventListener("click",function(){libPreview(at(this));});});
-  grid.querySelectorAll(".libdl").forEach(function(b){b.addEventListener("click",function(){var f=at(this);downloadStored(f.path,f.name);});});
+  grid.querySelectorAll(".libfile").forEach(function(d){d.addEventListener("dblclick",function(e){if(e.target.closest("button,a"))return;libPreview(at(this),k);});});
+  grid.querySelectorAll(".libpvb").forEach(function(b){b.addEventListener("click",function(){libPreview(at(this),k);});});
+  grid.querySelectorAll(".libdl").forEach(function(b){b.addEventListener("click",function(){libDownload(k,at(this));});});
   grid.querySelectorAll(".libmv").forEach(function(b){b.addEventListener("click",function(){libMove(k,at(this));});});
   grid.querySelectorAll(".libdel").forEach(function(b){b.addEventListener("click",async function(e){
     e.stopPropagation();var f=at(this);
     if(!(await uiDialog({msg:"「"+f.name+"」을(를) 삭제할까요?",ok:"삭제",cancel:"취소"})))return;
-    if(f.type==="storage"){var r=await SB.storage.from(BUCKET).remove([f.path]);if(r.error){uiAlert("파일 삭제 실패: "+r.error.message);return;}}
-    var ix=libList(k).indexOf(f);if(ix>-1)libList(k).splice(ix,1);sv();libRender(k);
+    LIB_BUSY++;try{if(f.type==="storage"){var r=await SB.storage.from(BUCKET).remove([f.path]);if(r.error){uiAlert("파일 삭제 실패: "+r.error.message);return;}}}finally{LIB_BUSY--;}
+    libDrop(k,f);sv();libRender(k);
   });});
   try{showUsage();}catch(e){}
 }
@@ -9025,22 +9025,22 @@ rFiles=function(){libRender("files");};
 rHqfl=function(){libRender("hqfiles");};
 var _uploadFiles79=uploadFiles;
 uploadFiles=async function(isHQf,fl){
-  var k=isHQf?"hqfiles":"files",before=libList(k).slice();
-  await _uploadFiles79.apply(this,arguments);
+  var k=isHQf?"hqfiles":"files",before=libKeys(k);
+  LIB_BUSY++;try{await _uploadFiles79.apply(this,arguments);}finally{LIB_BUSY--;}
   var cur=LIBX[k].cur;
-  if(cur){var ch=false;libList(k).forEach(function(f){if(before.indexOf(f)<0&&!libIsF(f)&&!f.folder){f.folder=cur;ch=true;}});if(ch){sv();libRender(k);}}
+  if(cur){var ch=false;libList(k).forEach(function(f){if(!before[libKey(f)]&&!libIsF(f)&&!f.folder){f.folder=cur;ch=true;}});if(ch){sv();libRender(k);}}
 };
 var _saveFileLink79=saveFileLink;
 saveFileLink=function(isHQf){
-  var k=isHQf?"hqfiles":"files",before=libList(k).slice();
+  var k=isHQf?"hqfiles":"files",before=libKeys(k);
   _saveFileLink79.apply(this,arguments);
   var cur=LIBX[k].cur;
-  if(cur){var ch=false;libList(k).forEach(function(f){if(before.indexOf(f)<0&&!libIsF(f)&&!f.folder){f.folder=cur;ch=true;}});if(ch){sv();libRender(k);}}
+  if(cur){var ch=false;libList(k).forEach(function(f){if(!before[libKey(f)]&&!libIsF(f)&&!f.folder){f.folder=cur;ch=true;}});if(ch){sv();libRender(k);}}
 };
 
 /* ── 미리보기 ── */
 function libExt(n){var m=/\.([A-Za-z0-9]+)$/.exec(String(n||""));return m?m[1].toLowerCase():"";}
-async function libPreview(f){
+async function libPreview(f,k){
   if(!f)return;
   if(f.type!=="storage"){
     var m=/drive\.google\.com\/file\/d\/([A-Za-z0-9_\-]+)/.exec(f.url||"");
@@ -9089,7 +9089,7 @@ async function libPreview(f){
     }else if(ext==="docx"){text(await extractDocx(await buf()),NOTE);
     }else if(ext==="hwpx"){text(await extractHwpx(await buf()),NOTE);
     }else msg("이 형식("+(ext||"알 수 없음")+")은 미리보기를 지원하지 않아요. 다운로드해서 확인해 주세요.");
-  }catch(e){msg("미리보기를 열지 못했어요. 다운로드해서 확인해 주세요.\n("+String(e&&e.message||e)+")");}
+  }catch(e){if(k&&/not.?found/i.test(String(e&&e.message||e))){close();libMissing(k,f);return;}msg("미리보기를 열지 못했어요. 다운로드해서 확인해 주세요.\n("+String(e&&e.message||e)+")");}
 }
 
 /* ── 공지 첨부 → 자료실 자동 복사 (전사 공지 → 자료실, 본사만 공지 → 본사자료실) ── */
@@ -9129,5 +9129,41 @@ rpc=async function(name,args){
   return r;
 };
 (function(){var st=document.createElement("style");st.textContent=".libhead{margin-bottom:12px}.libbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.libq{flex:1;min-width:200px;padding:9px 12px;border:.5px solid rgba(0,0,0,.2);border-radius:9px;font-family:inherit;font-size:13.5px;background:#fff}.libcrumb{margin-top:9px;font-size:13px;display:flex;gap:4px;flex-wrap:wrap;align-items:center}.libc{border:0;background:#eef5f0;color:#0B4E22;border-radius:8px;padding:5px 10px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer}.libc:last-child{background:#115A2F;color:#fff}.libx{border:0;background:none;color:#b3261e;font-family:inherit;font-size:12.5px;cursor:pointer;text-decoration:underline}.libfd{cursor:pointer;background:#f3f8f4;border-color:#cfe0d5}.libfd:hover{background:#e6f1ea}.libfile{cursor:default}.libfren{position:absolute;top:6px;left:6px;border:0;background:#fff;border-radius:5px;font-size:10px;padding:2px 5px;cursor:pointer}.libbtns{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;margin-top:6px}.libbtns .fdl{margin-top:0}.libpvb{background:#fff!important;color:#115A2F!important;border:1px solid #115A2F!important}.libmv{border:1px solid #d5e4da;background:#fff;border-radius:7px;font-size:11px;padding:4px 8px;font-family:inherit;cursor:pointer;color:#444}.libin{font-size:10px;color:#0d5c3a;margin-top:2px}.libtip{background:#fff8e8;border:1px solid #f0dcae;border-radius:9px;padding:8px 11px;margin-bottom:7px;color:#5c4a14;font-size:12px;line-height:1.7}.libpv{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:99990;display:flex;flex-direction:column}.libpvh{display:flex;gap:8px;align-items:center;padding:10px 14px;background:#fff;flex-wrap:wrap}.libpvh b{font-size:14px;word-break:break-all;flex:1;min-width:120px}.libpvs{font-size:12px;color:#888}.libpvb2{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto}.libpvi{max-width:100%;max-height:100%;object-fit:contain;background:#fff;border-radius:6px}.libpvf{width:100%;height:100%;border:0;background:#fff;border-radius:6px}.libpvmsg{color:#fff;font-size:14px;text-align:center;white-space:pre-wrap;line-height:1.7}.libpvdoc{background:#fff;border-radius:8px;width:min(900px,100%);max-height:100%;overflow:auto;padding:14px 18px;align-self:stretch}.libpvdoc pre{white-space:pre-wrap;word-break:break-word;font-family:inherit;font-size:13.5px;line-height:1.7;margin:0}.libpvnote{background:#fff8e8;border:1px solid #f0dcae;border-radius:8px;padding:7px 10px;font-size:12px;color:#5c4a14;margin-bottom:10px}";document.head.appendChild(st);})();
+
+/* ══ v80: 지운 항목이 되살아나던 문제 수정 + 파일 없는 항목 안내 ══
+   원인: 화면이 '최신 내용 자동 받아오기'를 요청해 둔 사이에 삭제·저장이 일어나면, 늦게 도착한 '삭제 전' 내용이 화면을 덮어써서
+         지운 항목이 다시 나타났고, 그 상태로 다음 저장을 하면 서버에도 다시 들어갔음. → 받아오는 동안 저장·삭제·올리기가 있었으면 그 응답은 버림 */
+var LIB_BUSY=0,LIB_GEN=0;
+function libKey(f){return (f.type||"")+"|"+(f.path||f.url||"")+"|"+(f.name||"");}
+function libKeys(k){var m=Object.create(null);libList(k).forEach(function(f){m[libKey(f)]=1;});return m;}
+function libDrop(k,f){
+  var L=libList(k),ix=L.indexOf(f);
+  if(ix<0){var key=libKey(f);for(var i=0;i<L.length;i++){if(libKey(L[i])===key&&(L[i].updatedAt||"")===(f.updatedAt||"")){ix=i;break;}}}
+  if(ix>-1)L.splice(ix,1);
+  return ix>-1;
+}
+async function libMissing(k,f){
+  if(!isHQ()){uiAlert("「"+f.name+"」은(는) 목록에만 남아 있고 실제 파일이 없는 항목이에요.\n본사에 알려 주시면 정리해 드려요.");return;}
+  var ok=await uiDialog({msg:"「"+f.name+"」은(는) 실제 파일이 없는 항목입니다.\n(목록에만 남아 있어 미리보기·다운로드가 되지 않아요)\n\n목록에서 지울까요? 필요한 파일이면 지운 뒤 다시 올려 주세요.",ok:"목록에서 지우기",cancel:"그대로 두기"});
+  if(!ok)return;
+  libDrop(k,f);sv();libRender(k);toast("목록에서 지웠어요.");
+}
+async function libDownload(k,f){
+  var r=await SB.storage.from(BUCKET).createSignedUrl(f.path,60);
+  if(r.error&&/not.?found/i.test(r.error.message||"")){libMissing(k,f);return;}
+  downloadStored(f.path,f.name);
+}
+var _sv80=sv;
+sv=function(){LIB_GEN++;return _sv80.apply(this,arguments);};
+var _loadAll80=loadAll;
+loadAll=async function(){
+  var g=LIB_GEN,keepA=APP,keepS=SNAP,keepL=LASTLOAD,had=!!(SNAP&&Object.keys(SNAP).length);
+  var x=await _loadAll80.apply(this,arguments);
+  if(had&&(PENDING>0||LIB_BUSY>0||LIB_GEN!==g)){
+    APP=keepA;SNAP=keepS;LASTLOAD=keepL;
+    return Object.keys(SNAP).sort().map(function(k){return k+"@"+SNAP[k].version;}).join("|");
+  }
+  return x;
+};
 </script>
 </body></html>
