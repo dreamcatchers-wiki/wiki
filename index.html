@@ -8744,17 +8744,17 @@ ideaEnsurePage=function(){
       if(h&&!p.querySelector(".ideacrit")){
         var c=document.createElement("div");c.className="card2 ideacrit";
         c.innerHTML="<div class='asect'>✅ 인정 기준 <span class='mut' style='font-weight:400;font-size:12px'>아래 5가지를 모두 채우면 인정 · 1,000원 확정 + 1점</span></div>"
-          +"<ol><li><b>AI를 쓰는 제안</b>일 것 <span class='mut'>— AI가 읽고, 쓰고, 찾고, 대신 입력하는 일</span></li>"
+          +"<ol><li><b>AI가 대신 할 만한 일</b>일 것 <span class='mut'>— 읽고, 쓰고, 찾고, 맞춰 보고, 대신 입력하는 일. AI로 되는지 확실하지 않아도 됨</span></li>"
           +"<li><b>실제 우리 회사 업무</b>일 것 <span class='mut'>— 내 업무가 아니어도 됨</span></li>"
-          +"<li><b>AI로 어떻게 풀지</b>가 적혀 있을 것 <span class='mut'>— ‘지금 이렇게 한다’와 ‘AI로 이렇게 하면 좋겠다’가 둘 다 있어야 함</span></li>"
+          +"<li><b>어느 부분을 어떻게 바꾸고 싶은지</b>가 적혀 있을 것 <span class='mut'>— 기술은 몰라도 됨. ‘지금 이렇게 한다’와 ‘이 부분을 대신 해 주면 좋겠다’가 둘 다 있어야 함</span></li>"
           +"<li><b>먼저 올라온 제안과 겹치지 않을 것</b> <span class='mut'>— 같은 제안은 먼저 올린 사람만 인정</span></li>"
           +"<li><b>이미 회사에서 AI로 개발 중인 업무가 아닐 것</b></li></ol>"
-          +"<div class='ideano'><b>이런 제안은 인정되지 않아요</b> <span class='mut'>(적립된 1,000원 회수)</span><ul><li>“매주 정산하는 일이 반복이라 힘들어요. AI로 개선해 주세요” <span class='mut'>— 불편하다는 이야기일 뿐, AI로 어떻게 풀지가 없음</span></li><li>“AI로 업무를 효율화하면 좋겠어요” <span class='mut'>— 무엇을 어떻게 바꿀지가 없음</span></li><li>“라운지 의자를 바꿔 주세요” <span class='mut'>— AI와 상관없는 건의</span></li><li>이미 다른 사람이 올린 것과 같은 내용</li></ul></div>"
+          +"<div class='ideano'><b>이런 제안은 인정되지 않아요</b> <span class='mut'>(적립된 1,000원 회수)</span><ul><li>“매주 정산하는 일이 반복이라 힘들어요. AI로 개선해 주세요” <span class='mut'>— 불편하다는 이야기일 뿐, 어느 부분을 어떻게 바꾸고 싶은지가 없음</span></li><li>“AI로 업무를 효율화하면 좋겠어요” <span class='mut'>— 무엇을 어떻게 바꿀지가 없음</span></li><li>“라운지 의자를 바꿔 주세요” <span class='mut'>— AI와 상관없는 건의</span></li><li>이미 다른 사람이 올린 것과 같은 내용</li></ul></div><div style='background:#eef5f0;border:1px solid #d5e4da;border-radius:10px;padding:9px 13px;font-size:13px;line-height:1.7;margin-top:8px'><b>이렇게 쓰면 인정돼요</b><ul style='margin:4px 0 0 18px;padding:0'><li>“매주 결제선생 내역과 시트를 눈으로 하나씩 맞춰 보는데, 자동으로 맞춰서 안 맞는 건만 알려 주면 좋겠어요” <span class='mut'>— AI를 몰라도 됨. 어느 부분을 어떻게 바꾸고 싶은지가 분명함</span></li></ul></div>"
           +"<div class='mut' style='font-size:12px;margin-top:8px'>인정 여부는 장성원 대표가 정하고, 인정되지 않으면 이유를 적어 드려요. 인정된 제안 중 실제로 도입하기로 한 것은 <b>채택</b>(추가 2점)이 됩니다.</div>";
         h.parentNode.insertBefore(c,h.nextSibling);
       }
       var ex=p.querySelector(".ideaex");
-      if(ex)ex.innerHTML="<b>💡 이렇게 쓰면 돼요</b> <span class='mut'>거창하지 않아도 됩니다. ① 지금 어떻게 하는지 ② AI로 어떻게 풀면 좋을지 ③ 무엇이 좋아지는지를 적으세요. <b>②가 없으면 제안으로 인정되지 않아요.</b></span>"
+      if(ex)ex.innerHTML="<b>💡 이렇게 쓰면 돼요</b> <span class='mut'>거창하지 않아도 됩니다. ① 지금 어떻게 하는지 ② 어느 부분을 대신 해 주면 좋을지 ③ 무엇이 좋아지는지를 적으세요. AI로 되는지는 몰라도 괜찮아요. <b>②가 없으면 제안으로 인정되지 않아요.</b></span>"
         +"<div class='ideaexg'>"+IDEA_EX.map(function(e){return "<div class='ideaexc'><div class='ideaext'><span>"+e[0]+"</span>"+e[1]+"</div><dl><dt>지금</dt><dd>"+e[2]+"</dd><dt>AI로</dt><dd>"+e[3]+"</dd><dt>효과</dt><dd>"+e[4]+"</dd></dl></div>";}).join("")+"</div>"
         +"<div class='mut'>※ 위는 쓰는 방법을 보여 주는 예시예요. 아래 목록에 같은 제안이나 “개발 중” 표시가 있는지 먼저 확인하고 올려 주세요.</div>";
     }catch(e){}
@@ -8782,7 +8782,7 @@ ideaEnsurePage=function(){
       if(fd&&!el("ideaHow")){
         var l=fd.querySelector(".idealb");if(l)l.innerHTML="① 지금은 어떻게 하고 있나요 <b class='req'>필수</b> <span class='mut'>순서대로, 쓰는 도구까지</span>";
         var h=document.createElement("div");h.className="fd";
-        h.innerHTML="<label class='idealb'>② AI로 어떻게 풀면 좋을까요 <b class='req'>필수</b> <span class='mut'>‘불편해요, 개선해 주세요’만 쓰면 인정되지 않아요. AI가 무엇을 대신 하면 좋을지 적어 주세요.</span></label><textarea id='ideaHow' rows='3' placeholder='예: 반환 대상 시트와 모두싸인 계약서·결제선생 입금 내역을 AI가 읽어 금액을 대조하고, 금액이 다른 건만 표로 정리해서 보여 주기'></textarea>";
+        h.innerHTML="<label class='idealb'>② 어느 부분을 대신 해 주면 좋을까요 <b class='req'>필수</b> <span class='mut'>기술은 몰라도 됩니다. 원하는 결과만 적어 주세요. ‘불편해요, 개선해 주세요’만 쓰면 인정되지 않아요.</span></label><textarea id='ideaHow' rows='3' placeholder='예: 시트와 결제선생 입금 내역을 눈으로 하나씩 맞춰 보는 부분을 자동으로 맞춰 주고, 금액이 다른 건만 알려 주면 좋겠어요'></textarea>";
         fd.parentNode.insertBefore(h,fd.nextSibling);
         var w=el("ideaWish"),wf=w&&w.closest(".fd"),wl=wf&&wf.querySelector(".idealb");if(wl)wl.innerHTML="③ 기대 효과 <span class='mut'>선택 · 줄어드는 시간, 늘어나는 매출·문의 등</span>";
         var f=document.createElement("div");f.className="fd";
@@ -8813,7 +8813,7 @@ ideaSave=async function(){
   if(!area){uiAlert("제안 분야를 골라 주세요.");return;}
   if(!t){uiAlert("제안 제목을 적어 주세요.");return;}
   if(d.length<15){uiAlert("① 지금 어떻게 하고 있는지를 조금 더 구체적으로 적어 주세요.");return;}
-  if(how.length<15){uiAlert("② AI로 어떻게 풀면 좋을지를 적어 주세요.\n\n‘이 업무가 불편해요’만으로는 제안으로 인정되지 않아요.\nAI가 무엇을 읽고, 쓰고, 대신 해 주면 좋을지 적어 주세요.");el("ideaHow").focus();return;}
+  if(how.length<15){uiAlert("② 어느 부분을 대신 해 주면 좋을지 적어 주세요.\n\n‘이 업무가 불편해요’만으로는 제안으로 인정되지 않아요.\n기술은 몰라도 됩니다. 어떤 결과가 나오면 좋을지만 적어 주세요.");el("ideaHow").focus();return;}
   if(ops&&!f){uiAlert("얼마나 자주 하는지 골라 주세요.");return;}
   if(ops&&!(m>=1&&m<=6000)){uiAlert("한 번에 걸리는 시간을 분 단위 숫자로 적어 주세요.");return;}
   if(!ops&&el("ideaMin").value&&!(m>=1&&m<=6000)){uiAlert("걸리는 시간은 분 단위 숫자로 적어 주세요. 해당 없으면 비워 두세요.");return;}
@@ -8835,10 +8835,10 @@ ideaSave=async function(){
     }
     IDEA.keep=files;IDEA.add=[];ideaFilesDraw();
     await rpc("save_automation_idea",{p_id:IDEA.edit,p_scope:sc?sc.value:"내 업무",p_title:t,p_detail:d,p_freq:f||null,p_minutes:m>=1?m:null,p_wish:w,p_area:area,p_how:how,p_files:files});
-  }catch(e){b.disabled=false;b.textContent=isNew?"제안 올리기":"수정 저장";var em=String(e&&e.message||e);uiAlert(em.indexOf("LOCKED")>-1?"이미 확인이 끝난 제안은 수정할 수 없어요.":em.indexOf("CLOSED")>-1?"컨테스트가 3월 31일에 마감됐어요.":em.indexOf("NEED_HOW")>-1?"② AI로 어떻게 풀면 좋을지를 적어 주세요.":em.indexOf("첨부")===0?em:errMsg(e));return;}
+  }catch(e){b.disabled=false;b.textContent=isNew?"제안 올리기":"수정 저장";var em=String(e&&e.message||e);uiAlert(em.indexOf("LOCKED")>-1?"이미 확인이 끝난 제안은 수정할 수 없어요.":em.indexOf("CLOSED")>-1?"컨테스트가 3월 31일에 마감됐어요.":em.indexOf("NEED_HOW")>-1?"② 어느 부분을 대신 해 주면 좋을지 적어 주세요.":em.indexOf("첨부")===0?em:errMsg(e));return;}
   b.disabled=false;b.textContent="제안 올리기";ideaFill(null);await ideaLoad();
   if(!isNew){toast("수정했어요.");return;}
-  uiAlert("💰 1,000원이 적립되었습니다!\n\n지금까지 내 적립금: "+ideaWon(ideaMyPt(IDEA.list))+"\n(3월 31일까지 계속 쌓이고, 4월에 한 번에 지급해요.)\n\n대표가 제안으로 인정하면 1,000원이 확정되고 1점, 채택하면 2점이 더해져요.\n\n※ 인정 기준에 맞지 않으면 적립금이 회수됩니다.\n· AI를 활용하는 제안이 아닌 경우\n· AI로 어떻게 풀지가 없고 ‘불편하다’는 이야기뿐인 경우\n· 실제 회사 업무가 아닌 경우\n· 이미 올라온 제안과 같은 경우\n· 이미 회사에서 AI로 개발 중인 업무인 경우");
+  uiAlert("💰 1,000원이 적립되었습니다!\n\n지금까지 내 적립금: "+ideaWon(ideaMyPt(IDEA.list))+"\n(3월 31일까지 계속 쌓이고, 4월에 한 번에 지급해요.)\n\n대표가 제안으로 인정하면 1,000원이 확정되고 1점, 채택하면 2점이 더해져요.\n\n※ 인정 기준에 맞지 않으면 적립금이 회수됩니다.\n· AI를 활용하는 제안이 아닌 경우\n· 어느 부분을 어떻게 바꾸고 싶은지 없이 ‘불편하다’는 이야기뿐인 경우\n· 실제 회사 업무가 아닌 경우\n· 이미 올라온 제안과 같은 경우\n· 이미 회사에서 AI로 개발 중인 업무인 경우");
 };
 var _ideaRender77=ideaRender;
 ideaRender=function(){
@@ -8847,7 +8847,7 @@ ideaRender=function(){
     var id=+c.getAttribute("data-id"),x=IDEA.list.filter(function(y){return y.id===id;})[0],bd=c.querySelector(".ideabd");if(!x||!bd||bd.querySelector(".ideahow"))return;
     var ks=bd.querySelectorAll(".ideak"),vs=bd.querySelectorAll(".ideav");if(ks[0])ks[0].textContent="① 지금 하는 방법";
     var d=document.createElement("div");d.className="ideahow";
-    d.innerHTML="<div class='ideak'>② AI로 이렇게</div><div class='ideav'>"+(x.how?esc(x.how):"<span class='mut'>적지 않음</span>")+"</div>"
+    d.innerHTML="<div class='ideak'>② 이렇게 바뀌면 좋겠다</div><div class='ideav'>"+(x.how?esc(x.how):"<span class='mut'>적지 않음</span>")+"</div>"
       +((x.files||[]).length?"<div class='ideak'>첨부 파일</div><div class='ideav'>"+x.files.map(function(f,i){return "<button type='button' class='ideafl dl' data-i='"+i+"'>📎 "+esc(f.name)+" <small>"+ideaFSize(f.size)+"</small></button>";}).join("")+"</div>":"");
     if(vs[0]&&vs[0].nextSibling)bd.insertBefore(d,vs[0].nextSibling);else bd.appendChild(d);
     d.querySelectorAll(".dl").forEach(function(b){b.addEventListener("click",function(e){e.preventDefault();var f=x.files[+this.getAttribute("data-i")];if(f)downloadStored(f.path,f.name);});});
