@@ -8725,5 +8725,134 @@ updateBadges=async function(){
   }catch(e){}
   return x;
 };
+
+/* ══ v77: AI 제안 — 제안 예시를 '지금 → 제안 → 효과'로 구체화, 인정 기준 안내 추가, 적립금 문구(올리면 적립·인정되지 않으면 회수) 정리 ══ */
+var IDEA_EX=[
+ ["운영","주차 등록 자동 입력","고객이 카톡으로 차량번호를 보내면 매니저가 주차 사이트에 하나씩 입력해요. (건당 2분, 하루 5건쯤)","카톡에 온 차량번호를 AI가 읽어 주차 사이트에 대신 입력하고, 매니저는 확인 버튼만 누르기","하루 10분 절약, 번호를 잘못 입력하는 일이 없어짐"],
+ ["고객 응대","네이버 리뷰 답글 초안","플레이스에 리뷰가 달려도 바빠서 답글을 못 달거나, 달 때마다 새로 써요.","새 리뷰가 올라오면 AI가 우리 지점 말투로 답글 초안을 써서 매니저에게 보내고, 매니저는 고쳐서 등록만 하기","모든 리뷰에 답글, 건당 5분 → 1분"],
+ ["매출 상승","오래 빈 독립실 홍보글","독립실이 비어도 문의가 올 때까지 기다려요.","2주 넘게 빈 호실이 생기면 AI가 그 호실 사진·가격으로 당근·블로그 홍보글을 만들어 매니저에게 보내기","빈 호실이 채워지는 기간이 짧아짐"],
+ ["PR","지점 소식을 보도자료로","지점 이벤트나 입주사 소식이 있어도 밖에 알리지 않아요.","소식을 3줄로 적으면 AI가 지역 언론용 보도자료와 인스타 문구로 바꿔 주기","지점마다 한 달에 한 번은 외부에 소개됨"]
+];
+var _ideaEnsure77=ideaEnsurePage;
+ideaEnsurePage=function(){
+  var had=!!el("IDEAP"),p=_ideaEnsure77.apply(this,arguments);
+  if(p&&!had){
+    try{
+      var p1=p.querySelector(".ideap1");
+      if(p1)p1.innerHTML="<small>인정된 제안 1건당</small><b>1,000원</b><small>올리면 바로 적립 · 인정되지 않으면 회수</small><small>3월 31일까지 계속 쌓아서 4월에 지급</small>";
+      var h=p.querySelector(".ideahero");
+      if(h&&!p.querySelector(".ideacrit")){
+        var c=document.createElement("div");c.className="card2 ideacrit";
+        c.innerHTML="<div class='asect'>✅ 인정 기준 <span class='mut' style='font-weight:400;font-size:12px'>아래 5가지를 모두 채우면 인정 · 1,000원 확정 + 1점</span></div>"
+          +"<ol><li><b>AI를 쓰는 제안</b>일 것 <span class='mut'>— AI가 읽고, 쓰고, 찾고, 대신 입력하는 일</span></li>"
+          +"<li><b>실제 우리 회사 업무</b>일 것 <span class='mut'>— 내 업무가 아니어도 됨</span></li>"
+          +"<li><b>AI로 어떻게 풀지</b>가 적혀 있을 것 <span class='mut'>— ‘지금 이렇게 한다’와 ‘AI로 이렇게 하면 좋겠다’가 둘 다 있어야 함</span></li>"
+          +"<li><b>먼저 올라온 제안과 겹치지 않을 것</b> <span class='mut'>— 같은 제안은 먼저 올린 사람만 인정</span></li>"
+          +"<li><b>이미 회사에서 AI로 개발 중인 업무가 아닐 것</b></li></ol>"
+          +"<div class='ideano'><b>이런 제안은 인정되지 않아요</b> <span class='mut'>(적립된 1,000원 회수)</span><ul><li>“매주 정산하는 일이 반복이라 힘들어요. AI로 개선해 주세요” <span class='mut'>— 불편하다는 이야기일 뿐, AI로 어떻게 풀지가 없음</span></li><li>“AI로 업무를 효율화하면 좋겠어요” <span class='mut'>— 무엇을 어떻게 바꿀지가 없음</span></li><li>“라운지 의자를 바꿔 주세요” <span class='mut'>— AI와 상관없는 건의</span></li><li>이미 다른 사람이 올린 것과 같은 내용</li></ul></div>"
+          +"<div class='mut' style='font-size:12px;margin-top:8px'>인정 여부는 장성원 대표가 정하고, 인정되지 않으면 이유를 적어 드려요. 인정된 제안 중 실제로 도입하기로 한 것은 <b>채택</b>(추가 2점)이 됩니다.</div>";
+        h.parentNode.insertBefore(c,h.nextSibling);
+      }
+      var ex=p.querySelector(".ideaex");
+      if(ex)ex.innerHTML="<b>💡 이렇게 쓰면 돼요</b> <span class='mut'>거창하지 않아도 됩니다. ① 지금 어떻게 하는지 ② AI로 어떻게 풀면 좋을지 ③ 무엇이 좋아지는지를 적으세요. <b>②가 없으면 제안으로 인정되지 않아요.</b></span>"
+        +"<div class='ideaexg'>"+IDEA_EX.map(function(e){return "<div class='ideaexc'><div class='ideaext'><span>"+e[0]+"</span>"+e[1]+"</div><dl><dt>지금</dt><dd>"+e[2]+"</dd><dt>AI로</dt><dd>"+e[3]+"</dd><dt>효과</dt><dd>"+e[4]+"</dd></dl></div>";}).join("")+"</div>"
+        +"<div class='mut'>※ 위는 쓰는 방법을 보여 주는 예시예요. 아래 목록에 같은 제안이나 “개발 중” 표시가 있는지 먼저 확인하고 올려 주세요.</div>";
+    }catch(e){}
+  }
+  return p;
+};
+(function(){var st=document.createElement("style");st.textContent=".ideacrit ol{margin:4px 0 10px 20px;padding:0;font-size:13.5px;line-height:1.85}.ideacrit .mut{font-size:12.5px}.ideano{background:#fdf3f1;border:1px solid #f1d2cd;border-radius:10px;padding:9px 13px;font-size:13px;line-height:1.7}.ideano ul{margin:4px 0 0 18px;padding:0}.ideaexg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:9px 0}.ideaexc{background:#fff;border:1px solid #dfe9e2;border-radius:10px;padding:10px 12px}.ideaext{font-weight:700;font-size:13.5px;margin-bottom:5px}.ideaext span{display:inline-block;font-size:11px;font-weight:700;background:#115a2f;color:#fff;border-radius:8px;padding:1px 7px;margin-right:6px;vertical-align:1px}.ideaexc dl{display:grid;grid-template-columns:34px 1fr;gap:3px 6px;margin:0;font-size:12.5px;line-height:1.55}.ideaexc dt{font-weight:700;color:#0d5c3a}.ideaexc dd{margin:0}@media(max-width:700px){.ideaexg{grid-template-columns:1fr}}";document.head.appendChild(st);})();
+
+/* ── v77-b: 'AI로 어떻게 풀지' 칸(필수) + 첨부 파일(엑셀·이미지·PDF 등, 최대 5개) ── */
+var IDEA_FMAX=5,IDEA_FMB=20;
+function ideaFSize(n){n=+n||0;return n>=1048576?(Math.round(n/104857.6)/10)+"MB":Math.max(1,Math.round(n/1024))+"KB";}
+function ideaFilesDraw(){
+  var box=el("ideaFileList");if(!box)return;
+  var keep=IDEA.keep||[],add=IDEA.add||[];
+  box.innerHTML=keep.map(function(f,i){return "<span class='ideafl'>📎 "+esc(f.name)+" <small>"+ideaFSize(f.size)+"</small><button type='button' data-k='"+i+"' title='빼기'>✕</button></span>";}).join("")
+    +add.map(function(f,i){return "<span class='ideafl new'>📎 "+esc(f.name)+" <small>"+ideaFSize(f.size)+"</small><button type='button' data-n='"+i+"' title='빼기'>✕</button></span>";}).join("");
+  box.querySelectorAll("button").forEach(function(b){b.addEventListener("click",function(){var k=this.getAttribute("data-k");if(k!=null)IDEA.keep.splice(+k,1);else IDEA.add.splice(+this.getAttribute("data-n"),1);ideaFilesDraw();});});
+}
+var _ideaEnsure77b=ideaEnsurePage;
+ideaEnsurePage=function(){
+  var had=!!el("IDEAP"),p=_ideaEnsure77b.apply(this,arguments);
+  if(p&&!had){
+    try{
+      var dt=el("ideaDetail"),fd=dt&&dt.closest(".fd");
+      if(fd&&!el("ideaHow")){
+        var l=fd.querySelector(".idealb");if(l)l.innerHTML="① 지금은 어떻게 하고 있나요 <b class='req'>필수</b> <span class='mut'>순서대로, 쓰는 도구까지</span>";
+        var h=document.createElement("div");h.className="fd";
+        h.innerHTML="<label class='idealb'>② AI로 어떻게 풀면 좋을까요 <b class='req'>필수</b> <span class='mut'>‘불편해요, 개선해 주세요’만 쓰면 인정되지 않아요. AI가 무엇을 대신 하면 좋을지 적어 주세요.</span></label><textarea id='ideaHow' rows='3' placeholder='예: 반환 대상 시트와 모두싸인 계약서·결제선생 입금 내역을 AI가 읽어 금액을 대조하고, 금액이 다른 건만 표로 정리해서 보여 주기'></textarea>";
+        fd.parentNode.insertBefore(h,fd.nextSibling);
+        var w=el("ideaWish"),wf=w&&w.closest(".fd"),wl=wf&&wf.querySelector(".idealb");if(wl)wl.innerHTML="③ 기대 효과 <span class='mut'>선택 · 줄어드는 시간, 늘어나는 매출·문의 등</span>";
+        var f=document.createElement("div");f.className="fd";
+        f.innerHTML="<label class='idealb'>첨부 파일 <span class='mut'>선택 · 엑셀·이미지·PDF 등 설명에 도움이 되는 자료 (최대 "+IDEA_FMAX+"개, 파일당 "+IDEA_FMB+"MB)</span></label><label class='tbo ideafbtn'>📎 파일 추가<input id='ideaFileIn' type='file' multiple hidden accept='.xlsx,.xls,.csv,.pdf,.pptx,.ppt,.docx,.doc,.hwp,.hwpx,.txt,image/*'></label><div id='ideaFileList'></div>";
+        if(wf)wf.parentNode.insertBefore(f,wf.nextSibling);
+        el("ideaFileIn").addEventListener("change",function(){
+          var fs=Array.prototype.slice.call(this.files||[]);this.value="";IDEA.keep=IDEA.keep||[];IDEA.add=IDEA.add||[];
+          var big=fs.filter(function(x){return x.size>IDEA_FMB*1048576;});
+          if(big.length){uiAlert("파일 하나당 "+IDEA_FMB+"MB까지 올릴 수 있어요.\n"+big.map(function(x){return x.name;}).join("\n"));fs=fs.filter(function(x){return x.size<=IDEA_FMB*1048576;});}
+          var room=IDEA_FMAX-IDEA.keep.length-IDEA.add.length;
+          if(fs.length>room){uiAlert("첨부는 최대 "+IDEA_FMAX+"개까지예요.");fs=fs.slice(0,Math.max(0,room));}
+          IDEA.add=IDEA.add.concat(fs);ideaFilesDraw();
+        });
+      }
+    }catch(e){}
+  }
+  return p;
+};
+var _ideaFill77=ideaFill;
+ideaFill=function(x){
+  _ideaFill77.apply(this,arguments);
+  var h=el("ideaHow");if(h)h.value=x?(x.how||""):"";
+  IDEA.keep=x&&Array.isArray(x.files)?x.files.slice():[];IDEA.add=[];ideaFilesDraw();
+};
+ideaSave=async function(){
+  var sc=document.querySelector("input[name=ideaScope]:checked"),area=el("ideaArea").value,t=el("ideaTitle").value.trim(),d=el("ideaDetail").value.trim(),how=el("ideaHow").value.trim(),f=el("ideaFreq").value,m=parseInt(el("ideaMin").value,10),w=el("ideaWish").value.trim(),isNew=!IDEA.edit,ops=area===IDEA_OPS;
+  if(isNew&&ideaClosed()){uiAlert("컨테스트가 3월 31일에 마감됐어요.");return;}
+  if(!area){uiAlert("제안 분야를 골라 주세요.");return;}
+  if(!t){uiAlert("제안 제목을 적어 주세요.");return;}
+  if(d.length<15){uiAlert("① 지금 어떻게 하고 있는지를 조금 더 구체적으로 적어 주세요.");return;}
+  if(how.length<15){uiAlert("② AI로 어떻게 풀면 좋을지를 적어 주세요.\n\n‘이 업무가 불편해요’만으로는 제안으로 인정되지 않아요.\nAI가 무엇을 읽고, 쓰고, 대신 해 주면 좋을지 적어 주세요.");el("ideaHow").focus();return;}
+  if(ops&&!f){uiAlert("얼마나 자주 하는지 골라 주세요.");return;}
+  if(ops&&!(m>=1&&m<=6000)){uiAlert("한 번에 걸리는 시간을 분 단위 숫자로 적어 주세요.");return;}
+  if(!ops&&el("ideaMin").value&&!(m>=1&&m<=6000)){uiAlert("걸리는 시간은 분 단위 숫자로 적어 주세요. 해당 없으면 비워 두세요.");return;}
+  if(isNew){
+    var dup=IDEA.list.filter(function(x){return x.title.replace(/\s/g,"")===t.replace(/\s/g,"");})[0];
+    if(dup&&!(await uiDialog({msg:"같은 제목의 제안이 이미 있어요.\n\n「"+dup.title+"」 · "+(dup.name||"")+"\n\n같은 제안은 먼저 올린 사람만 인정되고, 나중 제안은 적립금이 회수됩니다. 그래도 올릴까요?",ok:"올리기",cancel:"취소"})))return;
+    if(!(await uiDialog({msg:"이 내용으로 제안을 올릴까요?",ok:"예",cancel:"아니오"})))return;
+  }
+  var b=el("ideaSave");b.disabled=true;
+  var files=(IDEA.keep||[]).slice(),add=IDEA.add||[];
+  try{
+    for(var i=0;i<add.length;i++){
+      var fl=add[i],img=/^image\//.test(fl.type),bl=(img&&typeof facShrink==="function")?await facShrink(fl):fl,jpg=(bl!==fl),nm=jpg?String(fl.name).replace(/\.[^.]*$/,"")+".jpg":fl.name;
+      b.textContent="첨부 올리는 중… "+(i+1)+"/"+add.length;
+      var path="all/idea/"+Date.now()+"_"+Math.random().toString(36).slice(2,7)+"_"+safeName(nm);
+      var up=await SB.storage.from(BUCKET).upload(path,bl,{contentType:jpg?"image/jpeg":(fl.type||"application/octet-stream"),upsert:false});
+      if(up.error)throw new Error("첨부를 올리지 못했어요: "+fl.name+" ("+up.error.message+")");
+      files.push({name:nm,path:path,size:bl.size});
+    }
+    IDEA.keep=files;IDEA.add=[];ideaFilesDraw();
+    await rpc("save_automation_idea",{p_id:IDEA.edit,p_scope:sc?sc.value:"내 업무",p_title:t,p_detail:d,p_freq:f||null,p_minutes:m>=1?m:null,p_wish:w,p_area:area,p_how:how,p_files:files});
+  }catch(e){b.disabled=false;b.textContent=isNew?"제안 올리기":"수정 저장";var em=String(e&&e.message||e);uiAlert(em.indexOf("LOCKED")>-1?"이미 확인이 끝난 제안은 수정할 수 없어요.":em.indexOf("CLOSED")>-1?"컨테스트가 3월 31일에 마감됐어요.":em.indexOf("NEED_HOW")>-1?"② AI로 어떻게 풀면 좋을지를 적어 주세요.":em.indexOf("첨부")===0?em:errMsg(e));return;}
+  b.disabled=false;b.textContent="제안 올리기";ideaFill(null);await ideaLoad();
+  if(!isNew){toast("수정했어요.");return;}
+  uiAlert("💰 1,000원이 적립되었습니다!\n\n지금까지 내 적립금: "+ideaWon(ideaMyPt(IDEA.list))+"\n(3월 31일까지 계속 쌓이고, 4월에 한 번에 지급해요.)\n\n대표가 제안으로 인정하면 1,000원이 확정되고 1점, 채택하면 2점이 더해져요.\n\n※ 인정 기준에 맞지 않으면 적립금이 회수됩니다.\n· AI를 활용하는 제안이 아닌 경우\n· AI로 어떻게 풀지가 없고 ‘불편하다’는 이야기뿐인 경우\n· 실제 회사 업무가 아닌 경우\n· 이미 올라온 제안과 같은 경우\n· 이미 회사에서 AI로 개발 중인 업무인 경우");
+};
+var _ideaRender77=ideaRender;
+ideaRender=function(){
+  _ideaRender77.apply(this,arguments);
+  document.querySelectorAll("#ideaList .ideac").forEach(function(c){
+    var id=+c.getAttribute("data-id"),x=IDEA.list.filter(function(y){return y.id===id;})[0],bd=c.querySelector(".ideabd");if(!x||!bd||bd.querySelector(".ideahow"))return;
+    var ks=bd.querySelectorAll(".ideak"),vs=bd.querySelectorAll(".ideav");if(ks[0])ks[0].textContent="① 지금 하는 방법";
+    var d=document.createElement("div");d.className="ideahow";
+    d.innerHTML="<div class='ideak'>② AI로 이렇게</div><div class='ideav'>"+(x.how?esc(x.how):"<span class='mut'>적지 않음</span>")+"</div>"
+      +((x.files||[]).length?"<div class='ideak'>첨부 파일</div><div class='ideav'>"+x.files.map(function(f,i){return "<button type='button' class='ideafl dl' data-i='"+i+"'>📎 "+esc(f.name)+" <small>"+ideaFSize(f.size)+"</small></button>";}).join("")+"</div>":"");
+    if(vs[0]&&vs[0].nextSibling)bd.insertBefore(d,vs[0].nextSibling);else bd.appendChild(d);
+    d.querySelectorAll(".dl").forEach(function(b){b.addEventListener("click",function(e){e.preventDefault();var f=x.files[+this.getAttribute("data-i")];if(f)downloadStored(f.path,f.name);});});
+  });
+};
+(function(){var st=document.createElement("style");st.textContent=".ideafbtn{display:inline-flex;cursor:pointer;padding:7px 12px}#ideaFileList{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}.ideafl{display:inline-flex;align-items:center;gap:5px;background:#eef5f0;border:1px solid #d5e4da;border-radius:8px;padding:4px 9px;font-size:12.5px;font-family:inherit;color:#22211e}.ideafl small{color:#7a827c}.ideafl button{border:0;background:none;cursor:pointer;color:#b3261e;font-size:12px;padding:0 0 0 2px}.ideafl.new{background:#fff8e8;border-color:#f0dcae}.ideafl.dl{cursor:pointer;margin:0 6px 4px 0}.ideahow .ideak{margin-top:8px}";document.head.appendChild(st);})();
 </script>
 </body></html>
