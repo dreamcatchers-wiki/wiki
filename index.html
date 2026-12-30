@@ -6714,8 +6714,8 @@ function drEnsurePage(){
    +"<div class='fd'><label>① 오늘 한 일 <span class='drb req'>필수</span></label>"+ta("drDone",6,"한 줄에 하나씩 적어 주세요.&#10;- 우편물 전달&#10;- 2인실 창측 투어 문의 고객 연락: 내일 오전 방문 예정")+"</div>"
    +"<div class='fd'><label>② 오늘 못한 일 <span class='drb opt'>선택</span> <span class='mut'>적을 때는 <b>언제까지 할지</b> 꼭 같이 적기</span></label>"+ta("drUndone",3,"예: 305호 퇴실 정산서 작성 → 12/17(목) 오전까지&#10;예: 복합기 카운트 확인 → 내일까지")+"</div>"
    +"<div class='fd'><label>③ 내일 할 일 <span class='drb opt'>선택</span></label>"+ta("drTodo",3,"예: 2인실 창측 투어 응대 (오전 11시)&#10;예: 비상주 연장 계약서 2건 발송")+"</div>"
-   +"<div class='fd drask'><label>④ 대표님 확인·결정이 필요한 것 <span class='drb opt'>선택</span> <span class='mut'>답을 받아야 진행되는 것만</span></label><div class='drhelp'>💡 이 칸에 적으면 대표님 화면에 <b>결정 요청</b>으로 따로 표시돼요. 대표님이 답변하면 다음에 운영위키에 들어올 때 <b>팝업</b>으로 알려 드려요.</div>"+ta("drAsk",3,"예: 커피머신 AS 접수함. 수리비 5~6만원 예상(부가세 별도) → 진행해도 될까요?")+"</div>"
-   +"<div class='fd'><label>⑤ 전달사항 <span class='drb opt'>선택</span> <span class='mut'>알고만 계시면 되는 것</span></label>"+ta("drMemo",4,"예: 내일 집체교육 3·4부 예정&#10;[알림톡 관련] 연장 요청 2곳, 주소 이전 예정 1곳")+"</div>"
+   +"<div class='fd drask'><label>④ 대표님께 요청·확인·결정이 필요한 것 <span class='drb opt'>선택</span> <span class='mut'>자료 요청, 확인 부탁, 결정 요청은 모두 여기에</span></label><div style='background:#fff0d6;border:2px solid #e0a23a;border-radius:10px;padding:10px 13px;margin:6px 0;font-size:14px;font-weight:700;color:#7a4a00;line-height:1.65'>⚡ 대표님께 요청·확인·결정받을 일은 꼭 이 칸에 적어 주세요.<br>이 칸에 적어야 대표님이 빠르게 확인합니다. 다른 칸(⑤ 전달사항 등)에 적으면 며칠 뒤에 확인될 수 있어요.</div><div class='drhelp'>💡 이 칸에 적으면 대표님 화면에 <b>결정 요청</b>으로 따로 표시돼요. 대표님이 답변하면 다음에 운영위키에 들어올 때 <b>팝업</b>으로 알려 드려요.</div>"+ta("drAsk",3,"예: 커피머신 AS 접수함. 수리비 5~6만원 예상(부가세 별도) → 진행해도 될까요?")+"</div>"
+   +"<div class='fd'><label>⑤ 전달사항 <span class='drb opt'>선택</span> <span class='mut'>답이 필요 없는 것만 · 요청·확인은 ④번 칸에</span></label>"+ta("drMemo",4,"예: 내일 집체교육 3·4부 예정&#10;[알림톡 관련] 연장 요청 2곳, 주소 이전 예정 1곳")+"</div>"
    +"<div style='display:flex;gap:8px;align-items:center;flex-wrap:wrap'><button class='tbm' id='drSave' style='min-height:44px;min-width:140px'>보고 올리기</button><span class='mut' style='font-size:12px'>올린 뒤에도 고칠 수 있어요. 지난 7일까지 작성·수정 가능</span></div>"
    +"<div id='drReply'></div></div>"
    +"<div class='card2'><div class='asect'>🗂 내 지난 보고</div><div id='drHist'></div></div>"
@@ -6750,7 +6750,7 @@ async function drSave(){
 }
 function drBody(x){
   var sec=function(t,v,cls){return v?"<div class='drsec "+(cls||"")+"'><b>"+t+"</b><div>"+esc(v).replace(/\n/g,"<br>")+"</div></div>":"";};
-  return sec("한 일",x.done)+sec("못한 일 (기한)",x.undone,"und")+sec("내일 할 일",x.todo)+sec("⚠️ 확인·결정 필요",x.ask,"ask")+sec("전달사항",x.memo)
+  return sec("한 일",x.done)+sec("못한 일 (기한)",x.undone,"und")+sec("내일 할 일",x.todo)+sec("⚠️ 요청·확인·결정 필요",x.ask,"ask")+sec("전달사항",x.memo)
     +(x.reply?"<div class='drrep'><b>💬 대표님 답변</b> <span class='mut'>"+esc(fmtDT(x.reply_at))+"</span><div>"+esc(x.reply).replace(/\n/g,"<br>")+"</div></div>":"");
 }
 async function drLoadHist(){
@@ -7086,7 +7086,7 @@ drLoadHist=async function(){
 function drRepHtml(t,v,at){return v?"<div class='drrep'><b>"+t+"</b> <span class='mut'>"+esc(fmtDT(at))+"</span><div>"+esc(v).replace(/\n/g,"<br>")+"</div></div>":"";}
 drBody=function(x){
   var sec=function(t,v,cls){return v?"<div class='drsec "+(cls||"")+"'><b>"+t+"</b><div>"+esc(v).replace(/\n/g,"<br>")+"</div></div>":"";};
-  return sec("한 일",x.done)+sec("못한 일 (기한)",x.undone,"und")+sec("내일 할 일",x.todo)+sec("⚠️ 확인·결정 필요",x.ask,"ask")+drRepHtml("↳ 💬 결정 요청 답변",x.reply,x.reply_at)
+  return sec("한 일",x.done)+sec("못한 일 (기한)",x.undone,"und")+sec("내일 할 일",x.todo)+sec("⚠️ 요청·확인·결정 필요",x.ask,"ask")+drRepHtml("↳ 💬 결정 요청 답변",x.reply,x.reply_at)
     +sec("전달사항",x.memo)+drRepHtml("💬 대표님 코멘트",x.comment,x.comment_at);
 };
 var _drFill51b=drFill;
@@ -8854,5 +8854,280 @@ ideaRender=function(){
   });
 };
 (function(){var st=document.createElement("style");st.textContent=".ideafbtn{display:inline-flex;cursor:pointer;padding:7px 12px}#ideaFileList{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}.ideafl{display:inline-flex;align-items:center;gap:5px;background:#eef5f0;border:1px solid #d5e4da;border-radius:8px;padding:4px 9px;font-size:12.5px;font-family:inherit;color:#22211e}.ideafl small{color:#7a827c}.ideafl button{border:0;background:none;cursor:pointer;color:#b3261e;font-size:12px;padding:0 0 0 2px}.ideafl.new{background:#fff8e8;border-color:#f0dcae}.ideafl.dl{cursor:pointer;margin:0 6px 4px 0}.ideahow .ideak{margin-top:8px}";document.head.appendChild(st);})();
+
+/* ══ v79: 자료실·본사자료실 — 폴더, 검색, 미리보기(더블클릭), 공지 첨부 자동 복사 ══ */
+var LIBX={files:{cur:"",q:""},hqfiles:{cur:"",q:""}};
+var LIB_NOTICE_FOLDER="공지 첨부";
+function libCfg(k){return k==="hqfiles"?{grid:"hqfgrid",tb:"hqftb",title:"본사자료실",pre:"hq/"}:{grid:"fgrid",tb:"ftb",title:"자료실",pre:"all/"};}
+function libList(k){if(!APP[k])APP[k]=[];return APP[k];}
+function libIsF(x){return x&&x.type==="folder";}
+function libFolders(k){
+  var set=Object.create(null);
+  libList(k).forEach(function(x){
+    var p=libIsF(x)?(x.path||""):(x.folder||"");if(!p)return;
+    var seg=p.split("/"),acc="";seg.forEach(function(s){acc=acc?acc+"/"+s:s;set[acc]=1;});
+  });
+  return Object.keys(set).sort(function(a,b){return a.localeCompare(b,"ko");});
+}
+function libChildren(k,cur){
+  var pre=cur?cur+"/":"";
+  return libFolders(k).filter(function(p){return p.indexOf(pre)===0&&p.length>pre.length&&p.slice(pre.length).indexOf("/")<0;});
+}
+function libCount(k,path){
+  return libList(k).filter(function(x){return !libIsF(x)&&((x.folder||"")===path||(x.folder||"").indexOf(path+"/")===0);}).length;
+}
+function libNameOf(p){var i=p.lastIndexOf("/");return i<0?p:p.slice(i+1);}
+function libNow(){return new Date().toLocaleString("ko-KR");}
+function libCheckName(k,parent,name,except){
+  name=String(name||"").trim();
+  if(!name)return "폴더 이름을 적어 주세요.";
+  if(name.length>40)return "폴더 이름은 40자까지예요.";
+  if(/[\/\\]/.test(name))return "폴더 이름에 / 는 쓸 수 없어요.";
+  var full=parent?parent+"/"+name:name;
+  if(full!==except&&libFolders(k).indexOf(full)>-1)return "같은 이름의 폴더가 이미 있어요.";
+  return "";
+}
+async function libNewFolder(k){
+  var cur=LIBX[k].cur;
+  var v=await uiDialog({msg:"새 폴더 이름"+(cur?"\n(위치: "+cur.split("/").join(" › ")+")":""),input:"text",hint:"예: 비상주 가격표, POP, 계약서 양식",ok:"만들기",cancel:"취소",check:function(x){return libCheckName(k,cur,x);}});
+  if(v==null)return;v=v.trim();
+  libList(k).push({type:"folder",name:v,path:cur?cur+"/"+v:v,updatedAt:libNow(),updatedBy:SESS.name});
+  sv();libRender(k);toast("폴더를 만들었어요.");
+}
+async function libRenameFolder(k,path){
+  var i=path.lastIndexOf("/"),parent=i<0?"":path.slice(0,i);
+  var v=await uiDialog({msg:"폴더 이름 바꾸기\n지금 이름: "+libNameOf(path),input:"text",ok:"바꾸기",cancel:"취소",check:function(x){return libCheckName(k,parent,x,path);}});
+  if(v==null)return;v=v.trim();var np=parent?parent+"/"+v:v;if(np===path)return;
+  var sw=function(p){return p===path?np:(p.indexOf(path+"/")===0?np+p.slice(path.length):p);};
+  var has=false;
+  libList(k).forEach(function(x){
+    if(libIsF(x)){if(x.path===path){has=true;x.name=v;}x.path=sw(x.path||"");}
+    else if(x.folder)x.folder=sw(x.folder);
+  });
+  if(!has)libList(k).push({type:"folder",name:v,path:np,updatedAt:libNow(),updatedBy:SESS.name});
+  LIBX[k].cur=sw(LIBX[k].cur);
+  sv();libRender(k);toast("폴더 이름을 바꿨어요.");
+}
+async function libDeleteFolder(k,path){
+  if(libCount(k,path)||libChildren(k,path).length){uiAlert("폴더 안에 파일이나 하위 폴더가 있어요.\n먼저 다른 폴더로 옮기거나 지운 뒤에 폴더를 지울 수 있어요.");return;}
+  if(!(await uiDialog({msg:"「"+libNameOf(path)+"」 폴더를 지울까요?",ok:"지우기",cancel:"취소"})))return;
+  APP[k]=libList(k).filter(function(x){return !(libIsF(x)&&x.path===path);});
+  sv();libRender(k);
+}
+function libPick(title,opts,curVal){
+  return new Promise(function(res){
+    var ov=document.createElement("div");ov.className="ov on uidlg";
+    ov.innerHTML="<div class='md'><div class='uimsg'></div><select class='uiin' style='width:100%;padding:9px;border-radius:8px;border:.5px solid rgba(0,0,0,.25);font-family:inherit;font-size:14px'></select><div class='mbtns'><button class='bcancel uic'>취소</button><button class='bsave uio'>옮기기</button></div></div>";
+    ov.querySelector(".uimsg").textContent=title;
+    var sel=ov.querySelector("select");
+    opts.forEach(function(o){var op=document.createElement("option");op.value=o.v;op.textContent=o.t;if(o.v===curVal)op.selected=true;sel.appendChild(op);});
+    document.body.appendChild(ov);
+    ov.querySelector(".uio").addEventListener("click",function(){var v=sel.value;ov.remove();res(v);});
+    ov.querySelector(".uic").addEventListener("click",function(){ov.remove();res(null);});
+  });
+}
+async function libMove(k,f){
+  var opts=[{v:"",t:"(맨 위 — 폴더 없음)"}].concat(libFolders(k).map(function(p){return {v:p,t:"📁 "+p.split("/").join(" › ")};}));
+  if(opts.length<2){uiAlert("아직 폴더가 없어요. 먼저 「📁 새 폴더」로 폴더를 만들어 주세요.");return;}
+  var v=await libPick("「"+f.name+"」을(를) 어느 폴더로 옮길까요?",opts,f.folder||"");
+  if(v==null||v===(f.folder||""))return;
+  if(v)f.folder=v;else delete f.folder;
+  sv();libRender(k);toast("옮겼어요.");
+}
+function libEnsureHead(k){
+  var c=libCfg(k),grid=el(c.grid);if(!grid)return null;
+  var id=k+"LibHead",h=el(id);
+  if(!h){
+    h=document.createElement("div");h.id=id;h.className="libhead";
+    h.innerHTML="<div class='libbar'><input type='search' class='libq' placeholder='🔍 파일명·폴더명으로 찾기'><button class='tbo libnew' type='button'>📁 새 폴더</button></div><div class='libcrumb'></div>";
+    grid.parentNode.insertBefore(h,grid);
+    h.querySelector(".libq").addEventListener("input",function(){LIBX[k].q=this.value;libRender(k,true);});
+    h.querySelector(".libnew").addEventListener("click",function(){libNewFolder(k);});
+    var tb=el(c.tb),help=tb&&tb.querySelector(".uphelp");
+    if(help&&!help.querySelector(".libtip")){
+      var t=document.createElement("div");t.className="libtip";
+      t.innerHTML="📁 <b>같은 성격의 파일은 컴퓨터 폴더처럼 폴더를 만들어 그 안에 올려 주세요.</b><br>예: 「비상주 가격표」 폴더를 만들고 그 안에 지점별 파일을 올리기. 지점이 수십 개라 낱개로 올리면 나중에 찾기 어려워요.<br>폴더를 연 상태에서 올리면 그 폴더에 들어가요. 이미 올린 파일은 카드의 「📁 이동」으로 옮길 수 있어요.";
+      help.insertBefore(t,help.firstChild);
+    }
+  }
+  h.querySelector(".libnew").style.display=isHQ()?"":"none";
+  return h;
+}
+function libRender(k,keepFocus){
+  var c=libCfg(k),grid=el(c.grid);if(!grid)return;
+  var tb=el(c.tb);if(tb)tb.style.display=isHQ()?"block":"none";
+  var head=libEnsureHead(k),st=LIBX[k],hq=isHQ(),all=libList(k);
+  if(st.cur&&libFolders(k).indexOf(st.cur)<0)st.cur="";
+  var q=String(st.q||"").trim().toLowerCase();
+  var qi=head.querySelector(".libq");if(!keepFocus&&qi.value!==st.q)qi.value=st.q||"";
+  var cr=head.querySelector(".libcrumb");
+  if(q)cr.innerHTML="<span class='mut'>‘"+esc(st.q.trim())+"’ 검색 결과 · 모든 폴더에서 찾았어요</span> <button class='libx' type='button'>검색 지우기</button>";
+  else{
+    var seg=st.cur?st.cur.split("/"):[],acc="";
+    cr.innerHTML="<button class='libc' data-p='' type='button'>🏠 "+c.title+"</button>"+seg.map(function(s){acc=acc?acc+"/"+s:s;return " <span class='mut'>›</span> <button class='libc' data-p='"+esc(acc)+"' type='button'>📁 "+esc(s)+"</button>";}).join("");
+  }
+  var folders,files;
+  if(q){
+    folders=libFolders(k).filter(function(p){return libNameOf(p).toLowerCase().indexOf(q)>-1;});
+    files=all.filter(function(x){return !libIsF(x)&&[x.name,x.desc,x.folder].join("\n").toLowerCase().indexOf(q)>-1;});
+  }else{
+    folders=libChildren(k,st.cur);
+    files=all.filter(function(x){return !libIsF(x)&&(x.folder||"")===st.cur;});
+  }
+  var h="";
+  if(!folders.length&&!files.length){
+    h="<div class='nr'><div class='nri'>"+(q?"🔍":"📁")+"</div>"+(q?"찾는 파일이 없어요.":(st.cur?"이 폴더는 비어 있어요."+(hq?"<br>위 버튼으로 파일을 올리면 이 폴더에 들어가요.":""):"등록된 파일이 없습니다."))+"</div>";
+  }else{
+    h="<div class='fg'>";
+    folders.forEach(function(p){
+      h+="<div class='fc2 libfd' data-p='"+esc(p)+"' title='열기'>";
+      if(hq)h+="<button class='fdb libfdel' data-p='"+esc(p)+"' title='폴더 삭제' type='button'>✕</button><button class='libfren' data-p='"+esc(p)+"' title='이름 바꾸기' type='button'>✏️</button>";
+      h+="<div class='fic' style='font-size:30px'>📁</div><div class='fnm'>"+esc(libNameOf(p))+"</div><div class='fmeta'>"+(q&&p.indexOf("/")>-1?esc(p.split("/").slice(0,-1).join(" › "))+" · ":"")+"파일 "+libCount(k,p)+"개</div></div>";
+    });
+    files.forEach(function(f){
+      var i=all.indexOf(f),stored=f.type==="storage";
+      h+="<div class='fc2 libfile' data-i='"+i+"' title='더블클릭하면 미리보기'>";
+      if(hq)h+="<button class='fdb libdel' data-i='"+i+"' title='삭제' type='button'>✕</button>";
+      h+="<div class='fic' style='font-size:28px'>"+(stored?getIcon(f.name):"🔗")+"</div>";
+      h+="<div class='fnm'>"+esc(f.name)+"</div>";
+      h+="<div class='fmeta'>"+(stored?"🔒 위키 보관"+(f.size?" · "+fmtSz(f.size):""):"구글드라이브 링크")+"</div>";
+      if(q&&f.folder)h+="<div class='libin'>📁 "+esc(f.folder.split("/").join(" › "))+"</div>";
+      if(f.desc)h+="<div style='font-size:10px;color:#999;margin-top:2px;word-break:break-all'>"+esc(f.desc)+"</div>";
+      if(f.updatedAt||f.updatedBy)h+="<div style='font-size:9px;color:#bbb;margin-top:2px'>"+esc((f.updatedBy?f.updatedBy+" · ":"")+(f.updatedAt||""))+"</div>";
+      h+="<div class='libbtns'><button class='fdl libpvb' data-i='"+i+"' type='button'>미리보기</button>";
+      if(stored)h+="<button class='fdl libdl' data-i='"+i+"' type='button'>다운로드</button>";
+      else if(f.url)h+="<a class='fdl' href='"+esc(safeUrl(f.url))+"' target='_blank' rel='noopener'>열기</a>";
+      if(hq)h+="<button class='libmv' data-i='"+i+"' type='button'>📁 이동</button>";
+      h+="</div></div>";
+    });
+    h+="</div>";
+  }
+  grid.innerHTML=h;
+  var at=function(n){return libList(k)[+n.getAttribute("data-i")];};
+  cr.querySelectorAll(".libc").forEach(function(b){b.addEventListener("click",function(){st.cur=this.getAttribute("data-p");libRender(k);});});
+  var lx=cr.querySelector(".libx");if(lx)lx.addEventListener("click",function(){st.q="";libRender(k);});
+  grid.querySelectorAll(".libfd").forEach(function(d){d.addEventListener("click",function(){st.cur=this.getAttribute("data-p");st.q="";libRender(k);});});
+  grid.querySelectorAll(".libfren").forEach(function(b){b.addEventListener("click",function(e){e.stopPropagation();libRenameFolder(k,this.getAttribute("data-p"));});});
+  grid.querySelectorAll(".libfdel").forEach(function(b){b.addEventListener("click",function(e){e.stopPropagation();libDeleteFolder(k,this.getAttribute("data-p"));});});
+  grid.querySelectorAll(".libfile").forEach(function(d){d.addEventListener("dblclick",function(e){if(e.target.closest("button,a"))return;libPreview(at(this));});});
+  grid.querySelectorAll(".libpvb").forEach(function(b){b.addEventListener("click",function(){libPreview(at(this));});});
+  grid.querySelectorAll(".libdl").forEach(function(b){b.addEventListener("click",function(){var f=at(this);downloadStored(f.path,f.name);});});
+  grid.querySelectorAll(".libmv").forEach(function(b){b.addEventListener("click",function(){libMove(k,at(this));});});
+  grid.querySelectorAll(".libdel").forEach(function(b){b.addEventListener("click",async function(e){
+    e.stopPropagation();var f=at(this);
+    if(!(await uiDialog({msg:"「"+f.name+"」을(를) 삭제할까요?",ok:"삭제",cancel:"취소"})))return;
+    if(f.type==="storage"){var r=await SB.storage.from(BUCKET).remove([f.path]);if(r.error){uiAlert("파일 삭제 실패: "+r.error.message);return;}}
+    var ix=libList(k).indexOf(f);if(ix>-1)libList(k).splice(ix,1);sv();libRender(k);
+  });});
+  try{showUsage();}catch(e){}
+}
+rFiles=function(){libRender("files");};
+rHqfl=function(){libRender("hqfiles");};
+var _uploadFiles79=uploadFiles;
+uploadFiles=async function(isHQf,fl){
+  var k=isHQf?"hqfiles":"files",before=libList(k).slice();
+  await _uploadFiles79.apply(this,arguments);
+  var cur=LIBX[k].cur;
+  if(cur){var ch=false;libList(k).forEach(function(f){if(before.indexOf(f)<0&&!libIsF(f)&&!f.folder){f.folder=cur;ch=true;}});if(ch){sv();libRender(k);}}
+};
+var _saveFileLink79=saveFileLink;
+saveFileLink=function(isHQf){
+  var k=isHQf?"hqfiles":"files",before=libList(k).slice();
+  _saveFileLink79.apply(this,arguments);
+  var cur=LIBX[k].cur;
+  if(cur){var ch=false;libList(k).forEach(function(f){if(before.indexOf(f)<0&&!libIsF(f)&&!f.folder){f.folder=cur;ch=true;}});if(ch){sv();libRender(k);}}
+};
+
+/* ── 미리보기 ── */
+function libExt(n){var m=/\.([A-Za-z0-9]+)$/.exec(String(n||""));return m?m[1].toLowerCase():"";}
+async function libPreview(f){
+  if(!f)return;
+  if(f.type!=="storage"){
+    var m=/drive\.google\.com\/file\/d\/([A-Za-z0-9_\-]+)/.exec(f.url||"");
+    if(!m){if(f.url)window.open(safeUrl(f.url),"_blank","noopener");return;}
+  }
+  var ov=document.createElement("div");ov.className="libpv";
+  ov.innerHTML="<div class='libpvh'><b></b><span class='libpvs'></span><button class='tbo libpvd' type='button'>⬇ 다운로드</button><button class='tbo libpvc' type='button'>✕ 닫기</button></div><div class='libpvb2'><div class='libpvmsg'>불러오는 중…</div></div>";
+  ov.querySelector("b").textContent=f.name;
+  document.body.appendChild(ov);
+  var body=ov.querySelector(".libpvb2"),urls=[];
+  var close=function(){urls.forEach(function(u){try{URL.revokeObjectURL(u);}catch(e){}});document.removeEventListener("keydown",onKey);ov.remove();};
+  var onKey=function(e){if(e.key==="Escape")close();};
+  document.addEventListener("keydown",onKey);
+  ov.querySelector(".libpvc").addEventListener("click",close);
+  ov.addEventListener("click",function(e){if(e.target===ov||e.target===body)close();});
+  var dbtn=ov.querySelector(".libpvd");
+  var msg=function(t){body.innerHTML="<div class='libpvmsg'></div>";body.firstChild.textContent=t;};
+  if(f.type!=="storage"){
+    dbtn.textContent="↗ 새 창에서 열기";dbtn.addEventListener("click",function(){window.open(safeUrl(f.url),"_blank","noopener");});
+    body.innerHTML="<iframe class='libpvf' allow='autoplay'></iframe>";body.firstChild.src="https://drive.google.com/file/d/"+m[1]+"/preview";return;
+  }
+  dbtn.addEventListener("click",function(){downloadStored(f.path,f.name);});
+  if(f.size)ov.querySelector(".libpvs").textContent=fmtSz(f.size);
+  try{
+    var ext=libExt(f.name),sg=await SB.storage.from(BUCKET).createSignedUrl(f.path,600);
+    if(sg.error)throw new Error(sg.error.message);
+    var url=sg.data.signedUrl;
+    var buf=async function(){var r=await fetch(url);if(!r.ok)throw new Error("파일을 불러오지 못했어요.");return await r.arrayBuffer();};
+    var text=function(t,note){body.innerHTML="<div class='libpvdoc'>"+(note?"<div class='libpvnote'></div>":"")+"<pre></pre></div>";if(note)body.querySelector(".libpvnote").textContent=note;body.querySelector("pre").textContent=t&&String(t).trim()?t:"(글자가 없는 파일이에요)";};
+    var NOTE="글자만 뽑아서 보여 드려요. 표 모양·디자인·그림은 다운로드해서 확인해 주세요.";
+    if(/^(png|jpe?g|gif|webp|bmp|svg)$/.test(ext)){
+      body.innerHTML="<img class='libpvi' alt=''>";var im=body.firstChild;im.onerror=function(){msg("이미지를 불러오지 못했어요. 다운로드해서 확인해 주세요.");};im.src=url;
+    }else if(ext==="pdf"){
+      var b=new Blob([await buf()],{type:"application/pdf"}),u=URL.createObjectURL(b);urls.push(u);
+      body.innerHTML="<iframe class='libpvf'></iframe>";body.firstChild.src=u;
+    }else if(/^(mp4|webm|mov|m4v)$/.test(ext)){
+      body.innerHTML="<video class='libpvi' controls playsinline></video>";body.firstChild.src=url;
+    }else if(/^(mp3|wav|m4a|ogg)$/.test(ext)){
+      body.innerHTML="<audio controls style='width:min(520px,90%)'></audio>";body.firstChild.src=url;
+    }else if(f.size>30*1048576){
+      msg("파일이 커서 미리보기를 할 수 없어요. 다운로드해서 확인해 주세요.");
+    }else if(/^(txt|csv|md|json|log)$/.test(ext)){
+      text(new TextDecoder("utf-8").decode(await buf()).slice(0,300000));
+    }else if(ext==="xlsx"){text(await extractXlsx(await buf()),NOTE);
+    }else if(ext==="pptx"){text(await extractPptx(await buf()),NOTE);
+    }else if(ext==="docx"){text(await extractDocx(await buf()),NOTE);
+    }else if(ext==="hwpx"){text(await extractHwpx(await buf()),NOTE);
+    }else msg("이 형식("+(ext||"알 수 없음")+")은 미리보기를 지원하지 않아요. 다운로드해서 확인해 주세요.");
+  }catch(e){msg("미리보기를 열지 못했어요. 다운로드해서 확인해 주세요.\n("+String(e&&e.message||e)+")");}
+}
+
+/* ── 공지 첨부 → 자료실 자동 복사 (전사 공지 → 자료실, 본사만 공지 → 본사자료실) ── */
+async function libFromNotice(args,id){
+  try{
+    if(!isHQ())return;
+    var fs=(args&&args.p_files)||[],aud=args&&args.p_audience;
+    if(!fs.length||(aud!=="all"&&aud!=="hq"))return;
+    var k=aud==="hq"?"hqfiles":"files",c=libCfg(k),ok=[],fail=[],title=String(args.p_title||"").trim();
+    for(var i=0;i<fs.length;i++){
+      var f=fs[i],to=c.pre+"notice_"+Date.now()+"_"+Math.random().toString(36).slice(2,7)+"_"+safeName(f.name);
+      var r=await SB.storage.from(BUCKET).copy(f.path,to);
+      if(r.error){
+        var d=await SB.storage.from(BUCKET).download(f.path);
+        if(d.error){fail.push(f.name);continue;}
+        var u=await SB.storage.from(BUCKET).upload(to,d.data,{contentType:d.data.type||"application/octet-stream",upsert:false});
+        if(u.error){fail.push(f.name);continue;}
+      }
+      ok.push({name:f.name,type:"storage",path:to,size:f.size||0,desc:"공지 첨부 · "+title,folder:LIB_NOTICE_FOLDER,noticeId:id||null,updatedAt:libNow(),updatedBy:SESS.name});
+    }
+    if(ok.length){
+      var L=libList(k);
+      if(!L.some(function(x){return libIsF(x)&&x.path===LIB_NOTICE_FOLDER;}))L.push({type:"folder",name:LIB_NOTICE_FOLDER,path:LIB_NOTICE_FOLDER,updatedAt:libNow(),updatedBy:SESS.name});
+      APP[k]=L.concat(ok);sv();
+      try{var g=el(c.grid);if(g&&g.offsetParent)libRender(k);}catch(e){}
+    }
+    if(ok.length||fail.length){
+      uiAlert((ok.length?"📁 공지 첨부 "+ok.length+"개를 "+c.title+" › 「"+LIB_NOTICE_FOLDER+"」 폴더에도 복사해 두었어요.\n\n"+ok.map(function(x){return "· "+x.name;}).join("\n")+"\n\n나중에 "+c.title+"에서 파일명으로 검색해 찾을 수 있어요.":"")
+        +(fail.length?(ok.length?"\n\n":"")+"⚠️ "+c.title+"로 복사하지 못한 파일 (공지에는 정상 첨부됨):\n"+fail.map(function(x){return "· "+x;}).join("\n"):""));
+    }
+  }catch(e){}
+}
+var _rpc79=rpc;
+rpc=async function(name,args){
+  var r=await _rpc79.apply(this,arguments);
+  if(name==="create_notice"){try{var a=args||{};if((a.p_files||[]).length)setTimeout(function(){libFromNotice(a,r);},600);}catch(e){}}
+  return r;
+};
+(function(){var st=document.createElement("style");st.textContent=".libhead{margin-bottom:12px}.libbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.libq{flex:1;min-width:200px;padding:9px 12px;border:.5px solid rgba(0,0,0,.2);border-radius:9px;font-family:inherit;font-size:13.5px;background:#fff}.libcrumb{margin-top:9px;font-size:13px;display:flex;gap:4px;flex-wrap:wrap;align-items:center}.libc{border:0;background:#eef5f0;color:#0B4E22;border-radius:8px;padding:5px 10px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer}.libc:last-child{background:#115A2F;color:#fff}.libx{border:0;background:none;color:#b3261e;font-family:inherit;font-size:12.5px;cursor:pointer;text-decoration:underline}.libfd{cursor:pointer;background:#f3f8f4;border-color:#cfe0d5}.libfd:hover{background:#e6f1ea}.libfile{cursor:default}.libfren{position:absolute;top:6px;left:6px;border:0;background:#fff;border-radius:5px;font-size:10px;padding:2px 5px;cursor:pointer}.libbtns{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;margin-top:6px}.libbtns .fdl{margin-top:0}.libpvb{background:#fff!important;color:#115A2F!important;border:1px solid #115A2F!important}.libmv{border:1px solid #d5e4da;background:#fff;border-radius:7px;font-size:11px;padding:4px 8px;font-family:inherit;cursor:pointer;color:#444}.libin{font-size:10px;color:#0d5c3a;margin-top:2px}.libtip{background:#fff8e8;border:1px solid #f0dcae;border-radius:9px;padding:8px 11px;margin-bottom:7px;color:#5c4a14;font-size:12px;line-height:1.7}.libpv{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:99990;display:flex;flex-direction:column}.libpvh{display:flex;gap:8px;align-items:center;padding:10px 14px;background:#fff;flex-wrap:wrap}.libpvh b{font-size:14px;word-break:break-all;flex:1;min-width:120px}.libpvs{font-size:12px;color:#888}.libpvb2{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto}.libpvi{max-width:100%;max-height:100%;object-fit:contain;background:#fff;border-radius:6px}.libpvf{width:100%;height:100%;border:0;background:#fff;border-radius:6px}.libpvmsg{color:#fff;font-size:14px;text-align:center;white-space:pre-wrap;line-height:1.7}.libpvdoc{background:#fff;border-radius:8px;width:min(900px,100%);max-height:100%;overflow:auto;padding:14px 18px;align-self:stretch}.libpvdoc pre{white-space:pre-wrap;word-break:break-word;font-family:inherit;font-size:13.5px;line-height:1.7;margin:0}.libpvnote{background:#fff8e8;border:1px solid #f0dcae;border-radius:8px;padding:7px 10px;font-size:12px;color:#5c4a14;margin-bottom:10px}";document.head.appendChild(st);})();
 </script>
 </body></html>
