@@ -9099,6 +9099,8 @@ async function libFromNotice(args,id){
     var fs=(args&&args.p_files)||[],aud=args&&args.p_audience;
     if(!fs.length||(aud!=="all"&&aud!=="hq"))return;
     var k=aud==="hq"?"hqfiles":"files",c=libCfg(k),ok=[],fail=[],title=String(args.p_title||"").trim();
+    var go=await uiDialog({msg:"공지에 첨부한 파일 "+fs.length+"개를 "+c.title+"에도 넣을까요?\n\n"+fs.map(function(x){return "· "+x.name;}).join("\n")+"\n\n가격표·양식·POP처럼 나중에 다시 찾아 쓸 자료면 넣어 주세요.\n이번 공지에서만 보면 되는 이미지는 넣지 않아도 됩니다.",ok:c.title+"에 넣기",cancel:"넣지 않기"});
+    if(!go)return;
     for(var i=0;i<fs.length;i++){
       var f=fs[i],to=c.pre+"notice_"+Date.now()+"_"+Math.random().toString(36).slice(2,7)+"_"+safeName(f.name);
       var r=await SB.storage.from(BUCKET).copy(f.path,to);
