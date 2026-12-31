@@ -9233,5 +9233,26 @@ uploadFiles=async function(isHQf,fl){
     }
   }catch(e){}
 };
+
+/* ══ v84: 공지 목록 접기 — 최근 3개(+안 읽은 공지)만 보이고, '공지 더보기'로 펼침 ══ */
+var NT_OPEN=false,NT_SHOW=3;
+function ntFold(){
+  var box=el("noticeTabList");if(!box)return;
+  var list=box.querySelector(".ntlist");if(!list)return;
+  var old=el("ntFoldBtn");if(old)old.remove();
+  var rows=Array.prototype.slice.call(list.querySelectorAll(".ntrow")),more=el("ntMore");
+  var searching=!!(typeof NT_Q!=="undefined"&&NT_Q);
+  var extra=searching?[]:rows.filter(function(r,i){return i>=NT_SHOW&&!r.classList.contains("un");});
+  rows.forEach(function(r){r.style.display="";});
+  if(!extra.length){if(more)more.style.display="";return;}
+  if(!NT_OPEN)extra.forEach(function(r){r.style.display="none";});
+  if(more)more.style.display=NT_OPEN?"":"none";
+  var b=document.createElement("button");b.id="ntFoldBtn";b.type="button";b.className="tbo";b.style.cssText="width:100%;margin-top:10px";
+  b.textContent=NT_OPEN?"공지 접기 ▴":"공지 더보기 ▾ (이전 공지 "+extra.length+"개)";
+  b.addEventListener("click",function(){NT_OPEN=!NT_OPEN;ntFold();});
+  list.parentNode.insertBefore(b,list.nextSibling);
+}
+var _rNoticeTab84=rNoticeTab;
+rNoticeTab=async function(){var x=await _rNoticeTab84.apply(this,arguments);try{ntFold();}catch(e){}return x;};
 </script>
 </body></html>
