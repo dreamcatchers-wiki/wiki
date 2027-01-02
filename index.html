@@ -9254,5 +9254,64 @@ function ntFold(){
 }
 var _rNoticeTab84=rNoticeTab;
 rNoticeTab=async function(){var x=await _rNoticeTab84.apply(this,arguments);try{ntFold();}catch(e){}return x;};
+
+/* ══ v85: 🔔 투어고객 리마인드 — 로그인한 매니저에게 본인 지점 화면만 열어 줌. 고객 정보는 위키에 저장하지 않고 구글시트(직영점 관리시트)가 원본 ══ */
+var TRM={uid:null,list:[],err:""};
+async function trmLoad(force){
+  var u=SESS&&SESS.uid;if(!u){TRM={uid:null,list:[],err:""};return;}
+  if(!force&&TRM.uid===u&&!TRM.err)return;
+  var r=null;try{r=await SB.rpc("tour_remind_my_links");}catch(e){r={error:e};}
+  if(!SESS||SESS.uid!==u)return;
+  TRM={uid:u,list:r.error?[]:(r.data||[]),err:r.error?"err":""};
+}
+function trmOk(){return !!(SESS&&SESS.uid&&TRM.uid===SESS.uid&&TRM.list.length);}
+function trmPage(){
+  var p=el("TRMP");if(p)return p;
+  var ref=el("ATTP")||el("NOTICEP");if(!ref)return null;
+  p=document.createElement("div");p.id="TRMP";p.style.display="none";ref.parentNode.insertBefore(p,ref);return p;
+}
+function rTrm(){
+  var p=trmPage();if(!p)return;
+  var many=TRM.list.length>1;
+  p.innerHTML="<div class='ct'><div class='card2'><div class='asect'>🔔 투어고객 리마인드</div>"
+   +"<div class='trmd'>투어 온 상주 고객을 등록하고, 다음 날 문자와 3일 후 전화로 연락하는 화면이에요. 휴대폰에서 열어야 문자와 전화를 바로 보낼 수 있어요.</div>"
+   +TRM.list.map(function(x){return "<a class='trmb' target='_blank' rel='noopener noreferrer' href='"+esc(x.url)+"'><span><b>"+(many?esc(x.manager)+" 매니저":"내 투어고객 열기")+"</b><small>"+esc(x.branches)+"</small></span><span>열기 ↗</span></a>";}).join("")
+   +"<div class='trmg'><b>이렇게 쓰세요</b><ol><li>투어가 끝나면 <b>투어 고객 등록</b>에서 번호와 리마인드 O/X를 입력합니다.</li><li>연락할 날이 되면 <b>문자 쓰기</b>나 <b>전화 걸기</b>를 누릅니다. 문구는 미리 채워져 있어요.</li><li>보낸 뒤 <b>보냈어요</b>나 <b>통화했어요</b>를 꼭 눌러 주세요. 누르지 않으면 미처리로 보고됩니다.</li></ol>"
+   +"<div class='mut'>직영점 관리시트의 '투어고객 리마인드' 탭에 직접 적어도 됩니다. 한 고객은 한 곳에만 적어 주세요. 열린 화면의 주소는 고객 번호가 보이는 개인용 주소이니 다른 사람에게 보내지 마세요.</div></div></div></div>";
+}
+(function(){
+  var st=document.createElement("style");
+  st.textContent=".trmd{font-size:14px;line-height:1.65;margin:2px 0 12px}.trmb{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#115A2F;color:#fff!important;text-decoration:none;border-radius:12px;padding:14px 16px;margin-top:8px;font-size:15px}.trmb:hover{background:#0B4E22}.trmb small{display:block;font-size:12.5px;opacity:.85;margin-top:2px}.trmb>span:last-child{white-space:nowrap;font-weight:700;font-size:14px}"
+   +".trmg{margin-top:16px;background:#f4f9f6;border-radius:10px;padding:12px 14px;font-size:13.5px;line-height:1.7}.trmg ol{margin:6px 0 8px;padding-left:20px}";
+  document.head.appendChild(st);
+  var a=el("tfac");
+  if(a&&!el("ttrm")){var t=document.createElement("div");t.className="tab";t.id="ttrm";t.style.display="none";t.textContent="🔔 투어고객 리마인드";a.parentNode.insertBefore(t,a.nextSibling);t.addEventListener("click",function(){goTab("trm");});}
+  GN_GROUPS.forEach(function(g){var i=g.ids.indexOf("tfac");if(i>-1&&g.ids.indexOf("ttrm")===-1)g.ids.splice(i+1,0,"ttrm");});
+})();
+var _goTab85=goTab;
+goTab=function(t){
+  var p=el("TRMP"),b=el("ttrm");
+  if(t==="trm"&&!trmOk())t="notice";
+  if(t==="trm"){
+    TAB="trm";
+    ["FP","BP","VP","FLP","CHATP","WIKIP","HQFLP","ADMP","REPP","LEAVEP","COURSEP","NOTICEP","MANP","ATTP","DEPP","DRP","FACP","IDEAP"].forEach(function(id){var e=el(id);if(e)e.style.display="none";});
+    document.querySelectorAll(".tabs .tab").forEach(function(x){x.classList.remove("on");});
+    p=trmPage();if(p)p.style.display="block";if(b)b.classList.add("on");
+    var sw=document.querySelector(".sw");if(sw)sw.style.display="none";
+    rTrm();logEv("tab","trm");if(typeof tabsLayout==="function")tabsLayout();
+    return;
+  }
+  if(p)p.style.display="none";if(b)b.classList.remove("on");
+  return _goTab85.apply(this,arguments.length?[t]:arguments);
+};
+var _updateBadges85=updateBadges;
+updateBadges=async function(){
+  await _updateBadges85.apply(this,arguments);
+  await trmLoad();
+  var t=el("ttrm");if(!t)return;
+  t.style.display=trmOk()?"":"none";
+  if(TAB==="trm"&&!trmOk())goTab("notice");
+  if(typeof tabsLayout==="function")tabsLayout();
+};
 </script>
 </body></html>
